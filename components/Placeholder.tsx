@@ -6,7 +6,7 @@ export default function Placeholder() {
   return (
     <View style={styles.screen}>
       <Stars stars={SCREEN_STARS} />
-      <Text style={styles.text}>Страница в разработке</Text>
+      <Text style={styles.text}>...</Text>
     </View>
   );
 }
