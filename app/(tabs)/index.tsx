@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
+import Stars, { CARD_STARS, SCREEN_STARS } from '../../components/Stars';
 
 /* ---------- Типы и начальные данные ---------- */
 
@@ -25,7 +24,6 @@ type Task = {
 };
 
 type Filter = 'active' | 'done' | 'all';
-type Tab = 'home' | 'progress' | 'stats' | 'benefit' | 'profile';
 
 const INITIAL_HABITS: Habit[] = [
   { id: 'clean', title: 'Уборка', emoji: '🧹', current: 18, goal: 30, color: '#a6e88a', done: false },
@@ -43,41 +41,6 @@ const INITIAL_TASKS: Task[] = [
 
 // Порядок кружков в верхней карточке (null — место кружка «Дела»)
 const RING_ORDER = ['clean', 'hygiene', 'run', null, 'water', 'read'];
-
-/* ---------- Звёздный фон ---------- */
-
-const makeStars = (count: number) =>
-  Array.from({ length: count }, (_, i) => ({
-    left: `${(i * 37 + 11) % 100}%` as const,
-    top: `${(i * 53 + 7) % 100}%` as const,
-    size: (i % 3) + 1,
-    opacity: 0.15 + (i % 5) * 0.1,
-  }));
-
-const SCREEN_STARS = makeStars(35);
-const CARD_STARS = makeStars(45);
-
-function Stars({ stars }: { stars: ReturnType<typeof makeStars> }) {
-  return (
-    <View style={[StyleSheet.absoluteFill, styles.noTouch]}>
-      {stars.map((s, i) => (
-        <View
-          key={i}
-          style={{
-            position: 'absolute',
-            left: s.left,
-            top: s.top,
-            width: s.size,
-            height: s.size,
-            borderRadius: s.size,
-            backgroundColor: '#fff',
-            opacity: s.opacity,
-          }}
-        />
-      ))}
-    </View>
-  );
-}
 
 /* ---------- Кружок с прогрессом ---------- */
 
@@ -216,12 +179,11 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'Всё' },
 ];
 
-function HomeScreen(props: {
+function HomeContent(props: {
   habits: Habit[];
   tasks: Task[];
   onToggleHabit: (id: string) => void;
   onToggleTask: (id: string) => void;
-  onOpenProfile: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>('all');
   const { habits, tasks } = props;
@@ -233,23 +195,6 @@ function HomeScreen(props: {
       contentContainerStyle={styles.homeContent}
       showsVerticalScrollIndicator={false}
     >
-      {/* Шапка */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Главная</Text>
-        <View style={styles.headerButtons}>
-          <Pressable style={styles.headerCircle} accessibilityLabel="Добавить">
-            <Ionicons name="add" size={28} color="#fff" />
-          </Pressable>
-          <View style={styles.flame}>
-            <Ionicons name="flame" size={40} color="#ffa514" />
-            <Text style={styles.flameText}>7</Text>
-          </View>
-          <Pressable style={styles.headerCircle} onPress={props.onOpenProfile} accessibilityLabel="Профиль">
-            <Ionicons name="person" size={24} color="#fff" />
-          </Pressable>
-        </View>
-      </View>
-
       {/* Кружки: листаются горизонтально */}
       <View style={styles.ringsCard}>
         <Stars stars={CARD_STARS} />
@@ -320,68 +265,7 @@ function HomeScreen(props: {
   );
 }
 
-/* ---------- Нижнее меню ---------- */
-
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'home', label: 'Главное' },
-  { key: 'progress', label: 'Прогресс' },
-  { key: 'stats', label: 'Статистика' },
-  { key: 'benefit', label: 'Польза' },
-  { key: 'profile', label: 'Профиль' },
-];
-
-function TabIcon({ tab, active }: { tab: Tab; active: boolean }) {
-  switch (tab) {
-    case 'home':
-      return <Ionicons name={active ? 'home' : 'home-outline'} size={36} color="#fff" />;
-    case 'progress':
-      return (
-        <View style={styles.dashedCircle}>
-          <Ionicons name="checkmark" size={26} color="#fff" />
-        </View>
-      );
-    case 'stats':
-      return <Ionicons name={active ? 'stats-chart' : 'stats-chart-outline'} size={36} color="#fff" />;
-    case 'benefit':
-      return (
-        <View style={styles.pluses}>
-          <Ionicons name="add" size={28} color="#fff" style={styles.plusLeft} />
-          <Ionicons name="add" size={20} color="#fff" style={styles.plusTop} />
-          <Ionicons name="add" size={20} color="#fff" style={styles.plusBottom} />
-        </View>
-      );
-    case 'profile':
-      return <Ionicons name={active ? 'person-circle' : 'person-circle-outline'} size={42} color="#fff" />;
-  }
-}
-
-function BottomBar({ current, onChange }: { current: Tab; onChange: (tab: Tab) => void }) {
-  const insets = useSafeAreaInsets();
-
-  return (
-    <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-      {TABS.map((t) => {
-        const active = current === t.key;
-        return (
-          <Pressable key={t.key} style={styles.tab} onPress={() => onChange(t.key)}>
-            <View style={styles.tabIconBox}>
-              <TabIcon tab={t.key} active={active} />
-            </View>
-            <Text style={[styles.tabLabel, active && styles.tabLabelActive]} numberOfLines={1} adjustsFontSizeToFit>
-              {t.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-/* ---------- Приложение ---------- */
-
-function Main() {
-  const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<Tab>('home');
+export default function HomeScreen() {
   const [habits, setHabits] = useState(INITIAL_HABITS);
   const [tasks, setTasks] = useState(INITIAL_TASKS);
 
@@ -395,71 +279,17 @@ function Main() {
     setTasks((list) => list.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <StatusBar style="light" />
+    <View style={styles.screen}>
       <Stars stars={SCREEN_STARS} />
-
-      {tab === 'home' ? (
-        <HomeScreen
-          habits={habits}
-          tasks={tasks}
-          onToggleHabit={toggleHabit}
-          onToggleTask={toggleTask}
-          onOpenProfile={() => setTab('profile')}
-        />
-      ) : (
-        <View style={styles.placeholder}>
-          <Text style={styles.headerTitle}>{TABS.find((t) => t.key === tab)?.label}</Text>
-          <Text style={styles.empty}>Страница в разработке</Text>
-        </View>
-      )}
-
-      {/* Меню стоит вне ScrollView, поэтому не двигается */}
-      <BottomBar current={tab} onChange={setTab} />
+      <HomeContent habits={habits} tasks={tasks} onToggleHabit={toggleHabit} onToggleTask={toggleTask} />
     </View>
   );
 }
 
-export default function App() {
-  return (
-    <SafeAreaProvider>
-      <Main />
-    </SafeAreaProvider>
-  );
-}
-
-/* ---------- Стили ---------- */
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  noTouch: { pointerEvents: 'none' },
   screen: { flex: 1, backgroundColor: '#090909' },
   homeContent: { paddingHorizontal: 25, paddingBottom: 24 },
-  placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
-  headerTitle: { color: '#fff', fontSize: 24, fontWeight: '700' },
-  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  headerCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 3,
-    borderColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  flame: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
-  flameText: {
-    position: 'absolute',
-    bottom: 3,
-    color: '#fff',
-    fontSize: 22,
-    fontWeight: '900',
-    textShadowColor: '#000',
-    textShadowRadius: 4,
-  },
-
   ringsCard: {
     marginTop: 22,
     height: 142,
@@ -538,33 +368,4 @@ const styles = StyleSheet.create({
   check: { borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.5 },
 
-  bottomBar: {
-    flexDirection: 'row',
-    paddingTop: 12,
-    paddingHorizontal: 8,
-    backgroundColor: '#000',
-    borderTopLeftRadius: 34,
-    borderTopRightRadius: 34,
-    borderWidth: 1.5,
-    borderBottomWidth: 0,
-    borderColor: '#fff',
-  },
-  tab: { flex: 1, alignItems: 'center' },
-  tabIconBox: { height: 44, alignItems: 'center', justifyContent: 'center' },
-  tabLabel: { color: '#fff', fontSize: 12, marginTop: 3 },
-  tabLabelActive: { fontWeight: '800' },
-  dashedCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pluses: { width: 44, height: 40 },
-  plusLeft: { position: 'absolute', left: 0, top: 7 },
-  plusTop: { position: 'absolute', right: 2, top: 1 },
-  plusBottom: { position: 'absolute', right: 2, bottom: 1 },
 });
