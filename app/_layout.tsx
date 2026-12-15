@@ -16,31 +16,43 @@ const SCREENS = [
 
 /* ---------- Шапка: название экрана, добавление, серия, профиль ---------- */
 
+
 function Header({ title }: { title: string }) {
   const insets = useSafeAreaInsets();
+  const isProfile = title === 'Профиль';
 
   return (
     <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
       <Text style={styles.headerTitle}>{title}</Text>
+
       <View style={styles.headerButtons}>
-        <Pressable style={styles.headerCircle} accessibilityLabel="Добавить">
-          <Ionicons name="add" size={28} color="#fff" />
-        </Pressable>
+        <Pressable
+  style={styles.headerCircle}
+  onPress={() => router.navigate('/add' as Href)}
+  accessibilityLabel="Добавить"
+>
+  <Ionicons name="add" size={28} color="#fff" />
+</Pressable>
+
         <View style={styles.flame}>
           <Ionicons name="flame" size={40} color="#ffa514" />
           <Text style={styles.flameText}>7</Text>
         </View>
-        <Pressable
-          style={styles.headerCircle}
-          onPress={() => router.navigate('/profile')}
-          accessibilityLabel="Профиль"
-        >
-          <Ionicons name="person" size={24} color="#fff" />
-        </Pressable>
+
+        {!isProfile && (
+          <Pressable
+            style={styles.headerCircle}
+            onPress={() => router.navigate('/profile')}
+            accessibilityLabel="Профиль"
+          >
+            <Ionicons name="person" size={24} color="#fff" />
+          </Pressable>
+        )}
       </View>
     </View>
   );
 }
+
 
 /* ---------- Нижнее меню ---------- */
 
@@ -106,11 +118,23 @@ export default function Layout() {
       <Tabs tabBar={(props) => <BottomBar {...props} />}>
         {SCREENS.map((s) => (
           <Tabs.Screen
-            key={s.name}
-            name={s.name}
-            options={{ title: s.title, header: () => <Header title={s.title} /> }}
-          />
-        ))}
+      key={s.name}
+      name={s.name}
+      options={{
+        title: s.title,
+        header: () => <Header title={s.title} />,
+      }}
+    />
+  ))}
+
+  <Tabs.Screen
+    name="add"
+    options={{
+      href: null,
+      title: 'Добавить привычку',
+      header: () => <Header title="Добавить привычку" />,
+    }}
+  />
       </Tabs>
     </>
   );

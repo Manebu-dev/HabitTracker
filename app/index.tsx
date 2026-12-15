@@ -13,12 +13,12 @@ import {
 } from '@expo/vector-icons';
 
 // Готовые компоненты
-import HabitCard from '../../components/HabitCard';
-import TaskCard from '../../components/TaskCard';
-import StatsPanel from '../../components/StatsPanel';
-import FilterTabs from '../../components/FilterTabs';
-import StarBackground from '../../components/StarBackground';
-import { SectionTitle, SubTitle } from '../../components/Headings';
+import HabitCard from '../components/HabitCard';
+import TaskCard from '../components/TaskCard';
+import StatsPanel from '../components/StatsPanel';
+import FilterTabs from '../components/FilterTabs';
+import StarBackground from '../components/StarBackground';
+import { SectionTitle, SubTitle } from '../components/Headings';
 
 /* ---------- Типы и начальные данные ---------- */
 
