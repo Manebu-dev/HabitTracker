@@ -641,24 +641,26 @@ const styles = StyleSheet.create({
   // Дело: иконки
   titleOnly: { justifyContent: 'center', paddingLeft: 18 },
 
-  iconList: {
-    flexDirection: 'row',
-    gap: 3,
-    paddingLeft: 23,
-    paddingTop: 9,
-    paddingBottom: 3,
-  },
+iconList: {
+  flexDirection: 'row',
+  justifyContent: 'center',
+  alignItems: 'center',
+  gap: 4,
+  paddingHorizontal: 10,
+  paddingVertical: 10,
+},
 
-  iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 6,
-    backgroundColor: '#333',
-    borderWidth: 1,
-    borderColor: '#999',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+iconButton: {
+  flex: 1,
+  maxWidth: 38,
+  height: 38,
+  borderRadius: 6,
+  backgroundColor: '#333',
+  borderWidth: 1,
+  borderColor: '#999',
+  alignItems: 'center',
+  justifyContent: 'center',
+},
 
   iconSelected: {
     backgroundColor: '#fff',
