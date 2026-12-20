@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 
 import {
@@ -13,6 +12,7 @@ import {
 
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import FormSection from '../components/FormSection';
 import StarBackground from '../components/StarBackground';
@@ -41,6 +41,7 @@ type SelectButtonProps = {
   selected: boolean;
   onPress: () => void;
   style?: any;
+  textStyle?: any;
 };
 
 /* ---------- Данные ---------- */
@@ -106,6 +107,7 @@ function SelectButton({
   selected,
   onPress,
   style,
+  textStyle,
 }: SelectButtonProps) {
   return (
     <Pressable
@@ -120,6 +122,7 @@ function SelectButton({
         style={[
           styles.selectText,
           selected && styles.selectTextActive,
+          textStyle,
         ]}
       >
         {title}
@@ -131,6 +134,7 @@ function SelectButton({
 /* ---------- Экран создания ---------- */
 
 export default function AddScreen() {
+  const insets = useSafeAreaInsets();
 
   // Основная информация
   const [name, setName] = useState('');
@@ -196,7 +200,10 @@ export default function AddScreen() {
 
       <ScrollView
         style={styles.container}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 6 },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -210,7 +217,7 @@ export default function AddScreen() {
           >
             <Ionicons
               name="arrow-back-circle-outline"
-              size={29}
+              size={38}
               color="#fff"
             />
           </Pressable>
@@ -228,18 +235,15 @@ export default function AddScreen() {
             selected={true}
             onPress={() => {}}
             style={styles.typeButton}
+            textStyle={styles.typeText}
           />
 
           <SelectButton
             title="Дело"
             selected={false}
-            onPress={() =>
-              Alert.alert(
-                'Создание дела',
-                'Окно создания дела будет добавлено отдельно.'
-              )
-            }
+            onPress={() => router.replace('/add-task')}
             style={styles.typeButton}
+            textStyle={styles.typeText}
           />
         </View>
 
@@ -307,7 +311,7 @@ export default function AddScreen() {
                     setCustomEmoji(value);
                     if (value) setSelectedEmoji('');
                   }}
-                  placeholder="Введите текст"
+                  placeholder="введите текст"
                   placeholderTextColor="#777"
                   style={styles.customEmojiInput}
                 />
@@ -319,26 +323,28 @@ export default function AddScreen() {
         </FormSection>
 
         {/* ---------- Повторение ---------- */}
+        {/* Блоки внутри «приклеены» друг к другу (attached), */}
+        {/* zIndex задаёт, чья рамка лежит сверху */}
 
-        <FormSection>
-
+        <FormSection style={styles.layer3}>
           <SwitchRow
             title="Повторение"
             value={repeatEnabled}
             onChange={setRepeatEnabled}
             style={styles.sectionHeader}
           />
+        </FormSection>
 
-          {repeatEnabled && (
-            <View>
+        {repeatEnabled && (
+          <>
+            {/* Еженедельно */}
 
-              {/* Еженедельно */}
-
+            <FormSection attached style={styles.layer2}>
               <SwitchRow
                 title="Еженедельно"
                 value={weeklyEnabled}
                 onChange={setWeeklyEnabled}
-                style={styles.innerSwitch}
+                style={styles.sectionHeader}
               />
 
               {weeklyEnabled && (
@@ -354,14 +360,16 @@ export default function AddScreen() {
                   ))}
                 </View>
               )}
+            </FormSection>
 
-              {/* Ежемесячно */}
+            {/* Ежемесячно */}
 
+            <FormSection attached style={styles.layer1}>
               <SwitchRow
                 title="Ежемесячно"
                 value={monthlyEnabled}
                 onChange={setMonthlyEnabled}
-                style={styles.innerSwitch}
+                style={styles.sectionHeader}
               />
 
               {monthlyEnabled && (
@@ -380,15 +388,13 @@ export default function AddScreen() {
                   ))}
                 </View>
               )}
-
-            </View>
-          )}
-
-        </FormSection>
+            </FormSection>
+          </>
+        )}
 
         {/* ---------- Отдельная дата ---------- */}
 
-        <FormSection>
+        <FormSection attached={repeatEnabled}>
 
           <SwitchRow
             title="Дата"
@@ -429,7 +435,7 @@ export default function AddScreen() {
               value={goal}
               onChangeText={setGoal}
               keyboardType="numeric"
-              placeholder="____"
+              placeholder="…"
               placeholderTextColor="#888"
               style={styles.goalInput}
             />
@@ -457,6 +463,7 @@ export default function AddScreen() {
                 selected={reminder === item}
                 onPress={() => setReminder(item)}
                 style={styles.reminderButton}
+                textStyle={styles.reminderText}
               />
             ))}
           </View>
@@ -492,84 +499,92 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    paddingHorizontal: 8,
-    paddingTop: 5,
-    paddingBottom: 25,
+    paddingHorizontal: 18,
+    paddingBottom: 40,
   },
+
+  // Порядок наложения «приклеенных» блоков
+  layer3: { zIndex: 3 },
+  layer2: { zIndex: 2 },
+  layer1: { zIndex: 1 },
 
   // Шапка
   header: {
-    height: 42,
+    height: 50,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 9,
+    marginBottom: 14,
   },
 
   backButton: {
-    width: 35,
+    width: 44,
     alignItems: 'flex-start',
   },
 
   headerTitle: {
     color: '#fff',
-    fontSize: 15,
+    fontSize: 22,
     fontWeight: '800',
   },
 
   headerSpace: {
-    width: 35,
+    width: 44,
   },
 
   // Переключение типа
   typeTabs: {
     flexDirection: 'row',
-    gap: 3,
-    marginBottom: 14,
+    gap: 4,
+    marginBottom: 20,
   },
 
   typeButton: {
     flex: 1,
-    height: 19,
-    borderRadius: 7,
+    height: 28,
+    borderRadius: 8,
+  },
+
+  typeText: {
+    fontSize: 14,
   },
 
   // Поля ввода
   inputGroup: {
-    marginBottom: 17,
+    marginBottom: 26,
   },
 
   inputLabel: {
     color: '#fff',
-    fontSize: 11,
+    fontSize: 16,
     fontWeight: '800',
-    marginBottom: 7,
+    marginBottom: 12,
   },
 
   input: {
-    height: 27,
+    height: 43,
     borderWidth: 1,
-    borderColor: '#aaa',
-    borderRadius: 11,
+    borderColor: '#d9d9d9',
+    borderRadius: 14,
     backgroundColor: 'rgba(30,30,30,0.65)',
-    paddingHorizontal: 10,
+    paddingHorizontal: 14,
     color: '#fff',
-    fontSize: 13,
+    fontSize: 16,
   },
 
   descriptionInput: {
-    height: 39,
+    height: 62,
     textAlignVertical: 'top',
-    paddingTop: 8,
+    paddingTop: 10,
   },
 
   // Кнопки выбора
   selectButton: {
-    height: 23,
-    minWidth: 25,
-    borderRadius: 6,
+    height: 28,
+    minWidth: 30,
+    borderRadius: 7,
     borderWidth: 1,
-    borderColor: '#888',
+    borderColor: '#aaa',
     backgroundColor: '#292929',
     alignItems: 'center',
     justifyContent: 'center',
@@ -583,7 +598,7 @@ const styles = StyleSheet.create({
 
   selectText: {
     color: '#fff',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
   },
 
@@ -596,42 +611,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 19,
-    minHeight: 34,
+    paddingLeft: 18,
+    paddingRight: 7,
+    minHeight: 28,
   },
 
   rowTitle: {
     color: '#fff',
-    fontSize: 11,
+    fontSize: 15,
     fontWeight: '800',
   },
 
   sectionHeader: {
-    minHeight: 30,
-  },
-
-  innerSwitch: {
-    minHeight: 30,
-    paddingHorizontal: 19,
+    minHeight: 28,
   },
 
   // Эмодзи
   emojiContent: {
-    paddingHorizontal: 21,
-    paddingBottom: 8,
+    paddingTop: 12,
+    paddingLeft: 22,
+    paddingBottom: 2,
   },
 
   emojiList: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 5,
-    marginTop: 3,
+    gap: 6,
   },
 
   emojiButton: {
-    width: 24,
-    height: 24,
-    borderRadius: 5,
+    width: 34,
+    height: 34,
+    borderRadius: 6,
     backgroundColor: '#333',
     borderWidth: 1,
     borderColor: '#777',
@@ -641,47 +651,48 @@ const styles = StyleSheet.create({
 
   emojiSelected: {
     borderColor: '#fff',
-    backgroundColor: '#555',
+    backgroundColor: '#fff',
   },
 
   emojiText: {
-    fontSize: 16,
+    fontSize: 20,
   },
 
   customEmojiRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 7,
+    marginTop: 14,
     gap: 8,
   },
 
   customEmojiTitle: {
     color: '#fff',
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '800',
   },
 
   customEmojiInput: {
-    flex: 1,
+    width: 110,
     color: '#fff',
-    fontSize: 9,
+    fontSize: 11,
     paddingVertical: 2,
     borderBottomWidth: 0.5,
-    borderBottomColor: '#777',
+    borderBottomColor: '#999',
   },
 
   // Дни недели
   weekDays: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingHorizontal: 12,
-    paddingBottom: 10,
-    gap: 5,
+    justifyContent: 'space-between',
+    paddingHorizontal: 25,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
 
   dayButton: {
-    flex: 1,
-    height: 22,
+    width: 33,
+    height: 28,
+    minWidth: 0,
     paddingHorizontal: 0,
   },
 
@@ -689,67 +700,68 @@ const styles = StyleSheet.create({
   calendar: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'flex-start',
-    paddingHorizontal: 22,
-    paddingTop: 3,
-    paddingBottom: 11,
-    columnGap: 5,
-    rowGap: 5,
+    paddingHorizontal: 25,
+    paddingTop: 12,
+    paddingBottom: 6,
+    columnGap: 7,
+    rowGap: 10,
   },
 
   calendarDay: {
-    width: '12.3%',
-    height: 22,
+    width: 33,
+    height: 29,
+    minWidth: 0,
     paddingHorizontal: 0,
-    borderRadius: 4,
+    borderRadius: 6,
   },
 
   // Дата
   dateContent: {
-    paddingHorizontal: 19,
-    paddingBottom: 9,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 6,
   },
 
   dateInput: {
-    height: 29,
-    borderRadius: 7,
+    height: 38,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#888',
+    borderColor: '#aaa',
     color: '#fff',
-    paddingHorizontal: 10,
-    fontSize: 11,
+    paddingHorizontal: 12,
+    fontSize: 14,
   },
 
   // Цель
   goalSection: {
-    paddingVertical: 5,
+    paddingVertical: 12,
   },
 
   goalHeader: {
-    minHeight: 52,
+    minHeight: 54,
   },
 
   goalRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 19,
-    paddingBottom: 9,
-    gap: 5,
+    paddingLeft: 18,
+    marginTop: 8,
+    gap: 6,
   },
 
   goalLabel: {
     color: '#fff',
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '800',
   },
 
   goalInput: {
-    minWidth: 30,
+    width: 46,
     color: '#fff',
-    fontSize: 11,
+    fontSize: 15,
     padding: 0,
     borderBottomWidth: 1,
-    borderBottomColor: '#888',
+    borderBottomColor: '#999',
     textAlign: 'center',
   },
 
@@ -758,35 +770,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 9,
-    marginBottom: 14,
-    paddingHorizontal: 15,
+    marginTop: 14,
+    marginBottom: 18,
+    paddingHorizontal: 25,
   },
 
   reminderTitle: {
     color: '#fff',
-    fontSize: 11,
+    fontSize: 15,
     fontWeight: '800',
   },
 
   reminderOptions: {
     flexDirection: 'row',
-    gap: 3,
   },
 
   reminderButton: {
-    height: 18,
-    minWidth: 40,
-    paddingHorizontal: 5,
-    borderRadius: 8,
+    height: 22,
+    minWidth: 62,
+    paddingHorizontal: 6,
+    borderRadius: 11,
+    marginLeft: -1,
+  },
+
+  reminderText: {
+    fontSize: 12,
   },
 
   // Сохранение
   saveButton: {
-    height: 25,
-    borderRadius: 9,
+    height: 38,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#aaa',
+    borderColor: '#d9d9d9',
     backgroundColor: '#414141',
     alignItems: 'center',
     justifyContent: 'center',
@@ -794,7 +810,7 @@ const styles = StyleSheet.create({
 
   saveText: {
     color: '#fff',
-    fontSize: 11,
+    fontSize: 16,
     fontWeight: '800',
   },
 
