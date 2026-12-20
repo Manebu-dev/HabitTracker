@@ -10,7 +10,7 @@ import {
   Alert,
 } from 'react-native';
 
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -53,6 +53,22 @@ const WEEK_DAYS = [
 ];
 
 const REMINDERS = ['Нет', 'За час', 'За 2 часа'];
+
+// Значки для дела (имена из MaterialCommunityIcons — можно заменить любые)
+const ICONS = [
+  'weather-sunset',
+  'emoticon-happy-outline',
+  'pot-steam',
+  'weather-cloudy',
+  'timer-outline',
+  'tire',
+  'washing-machine',
+] as const;
+
+const MONTHS = [
+  'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+  'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
+];
 
 /* ---------- Строка с переключателем ---------- */
 
@@ -136,6 +152,9 @@ function SelectButton({
 export default function AddScreen() {
   const insets = useSafeAreaInsets();
 
+  // Что создаём: привычку или дело
+  const [type, setType] = useState<'habit' | 'task'>('habit');
+
   // Основная информация
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -164,6 +183,31 @@ export default function AddScreen() {
   const [percentEnabled, setPercentEnabled] = useState(true);
   const [goal, setGoal] = useState('30');
 
+  // Дело: иконка
+  const [iconEnabled, setIconEnabled] = useState(false);
+  const [selectedIcon, setSelectedIcon] = useState<string>(ICONS[0]);
+
+  // Дело: дата
+  const today = new Date();
+  const [month, setMonth] = useState(today.getMonth());
+  const [year, setYear] = useState(today.getFullYear());
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  // Листание месяца и года стрелками «‹ ›»
+  const changeMonth = (step: number) => {
+    const date = new Date(year, month + step, 1);
+    setMonth(date.getMonth());
+    setYear(date.getFullYear());
+    setSelectedDay(null);
+  };
+
+  const changeYear = (step: number) => {
+    setYear((value) => value + step);
+    setSelectedDay(null);
+  };
+
   // Напоминания
   const [reminder, setReminder] = useState('Нет');
 
@@ -179,13 +223,18 @@ export default function AddScreen() {
   // Сохранение
   const handleSave = () => {
     if (!name.trim()) {
-      Alert.alert('Ошибка', 'Введите название привычки');
+      Alert.alert(
+        'Ошибка',
+        type === 'habit'
+          ? 'Введите название привычки'
+          : 'Введите название дела'
+      );
       return;
     }
 
     Alert.alert(
       'Сохранение',
-      `Привычка «${name}» готова к сохранению!`,
+      `${type === 'habit' ? 'Привычка' : 'Дело'} «${name}» готов${type === 'habit' ? 'а' : 'о'} к сохранению!`,
       [
         {
           text: 'ОК',
@@ -232,16 +281,16 @@ export default function AddScreen() {
         <View style={styles.typeTabs}>
           <SelectButton
             title="Привычка"
-            selected={true}
-            onPress={() => {}}
+            selected={type === 'habit'}
+            onPress={() => setType('habit')}
             style={styles.typeButton}
             textStyle={styles.typeText}
           />
 
           <SelectButton
             title="Дело"
-            selected={false}
-            onPress={() => router.replace('/add-task')}
+            selected={type === 'task'}
+            onPress={() => setType('task')}
             style={styles.typeButton}
             textStyle={styles.typeText}
           />
@@ -264,6 +313,8 @@ export default function AddScreen() {
           multiline
         />
 
+        {type === 'habit' ? (
+          <>
         {/* ---------- Эмодзи ---------- */}
 
         <FormSection>
@@ -447,6 +498,90 @@ export default function AddScreen() {
 
         </FormSection>
 
+          </>
+        ) : (
+          <>
+        {/* ---------- Иконка ---------- */}
+
+        <FormSection style={styles.layer2}>
+          <SwitchRow
+            title="Иконка"
+            value={iconEnabled}
+            onChange={setIconEnabled}
+            style={styles.sectionHeader}
+          />
+        </FormSection>
+
+        <FormSection attached style={styles.layer1}>
+          <View style={styles.iconList}>
+            {ICONS.map((icon) => {
+              const selected = selectedIcon === icon;
+              return (
+                <Pressable
+                  key={icon}
+                  onPress={() => setSelectedIcon(icon)}
+                  style={[styles.iconButton, selected && styles.iconSelected]}
+                >
+                  <MaterialCommunityIcons
+                    name={icon}
+                    size={26}
+                    color={selected ? '#111' : '#fff'}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+        </FormSection>
+
+        {/* ---------- Дата ---------- */}
+
+        <FormSection style={styles.layer2}>
+          <View style={[styles.sectionHeader, styles.titleOnly]}>
+            <Text style={styles.rowTitle}>Дата</Text>
+          </View>
+        </FormSection>
+
+        <FormSection attached>
+
+          {/* Месяц и год */}
+          <View style={styles.monthRow}>
+            <Pressable onPress={() => changeMonth(-1)} hitSlop={8}>
+              <Text style={styles.arrow}>‹</Text>
+            </Pressable>
+            <Text style={styles.monthText}>{MONTHS[month]}</Text>
+            <Pressable onPress={() => changeMonth(1)} hitSlop={8}>
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
+
+            <View style={styles.monthGap} />
+
+            <Pressable onPress={() => changeYear(-1)} hitSlop={8}>
+              <Text style={styles.arrow}>‹</Text>
+            </Pressable>
+            <Text style={styles.monthText}>{year}</Text>
+            <Pressable onPress={() => changeYear(1)} hitSlop={8}>
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
+          </View>
+
+          {/* Числа месяца */}
+          <View style={styles.calendar}>
+            {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => (
+              <SelectButton
+                key={day}
+                title={String(day)}
+                selected={selectedDay === day}
+                onPress={() => setSelectedDay(day)}
+                style={styles.calendarDay}
+              />
+            ))}
+          </View>
+
+        </FormSection>
+
+          </>
+        )}
+
         {/* ---------- Напоминания ---------- */}
 
         <View style={styles.reminderSection}>
@@ -502,6 +637,53 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 40,
   },
+
+  // Дело: иконки
+  titleOnly: { justifyContent: 'center', paddingLeft: 18 },
+
+  iconList: {
+    flexDirection: 'row',
+    gap: 3,
+    paddingLeft: 23,
+    paddingTop: 9,
+    paddingBottom: 3,
+  },
+
+  iconButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 6,
+    backgroundColor: '#333',
+    borderWidth: 1,
+    borderColor: '#999',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  iconSelected: {
+    backgroundColor: '#fff',
+    borderColor: '#fff',
+  },
+
+  // Дело: месяц и год
+  monthRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 9,
+  },
+
+  arrow: {
+    color: '#fff',
+    fontSize: 24,
+    fontWeight: '800',
+    paddingHorizontal: 5,
+    lineHeight: 26,
+  },
+
+  monthText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+
+  monthGap: { width: 14 },
 
   // Порядок наложения «приклеенных» блоков
   layer3: { zIndex: 3 },
