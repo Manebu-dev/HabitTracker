@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 
 import {
@@ -6,6 +5,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 
 import {
@@ -19,6 +19,7 @@ import StatsPanel from '../components/StatsPanel';
 import FilterTabs from '../components/FilterTabs';
 import StarBackground from '../components/StarBackground';
 import { SectionTitle, SubTitle } from '../components/Headings';
+import { useItems, type Habit, type Task } from '../store/ItemsContext';
 
 /* ---------- Типы и начальные данные ---------- */
 
@@ -32,103 +33,7 @@ type HabitCardProps = {
 };
 
 const TypedHabitCard = HabitCard as unknown as React.ComponentType<HabitCardProps>;
-type Habit = {
-  id: string;
-  title: string;
-  emoji: string;
-  current: number;
-  goal: number;
-  color: string;
-  done: boolean;
-};
-
-type Task = {
-  id: string;
-  title: string;
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-  done: boolean;
-};
-
 type Filter = 'Активные' | 'Завершённые' | 'Всё';
-
-const INITIAL_HABITS: Habit[] = [
-  {
-    id: 'clean',
-    title: 'Уборка',
-    emoji: '🧹',
-    current: 18,
-    goal: 30,
-    color: '#a6e88a',
-    done: false,
-  },
-  {
-    id: 'hygiene',
-    title: 'Гигиена',
-    emoji: '🏃',
-    current: 30,
-    goal: 60,
-    color: '#ee5d6c',
-    done: true,
-  },
-  {
-    id: 'run',
-    title: 'Бег',
-    emoji: '🏃‍♀️',
-    current: 56,
-    goal: 70,
-    color: '#eeee5e',
-    done: false,
-  },
-  {
-    id: 'water',
-    title: 'Вода',
-    emoji: '💧',
-    current: 9,
-    goal: 30,
-    color: '#5ee0d0',
-    done: false,
-  },
-  {
-    id: 'read',
-    title: 'Чтение',
-    emoji: '📚',
-    current: 21,
-    goal: 30,
-    color: '#b98cf5',
-    done: false,
-  },
-];
-
-const INITIAL_TASKS: Task[] = [
-  {
-    id: 't1',
-    title: 'Вытащить бельё из стирки',
-    icon: 'washing-machine',
-    done: false,
-  },
-  {
-    id: 't2',
-    title: 'Помыть посуду',
-    icon: 'silverware-clean',
-    done: true,
-  },
-  {
-    id: 't3',
-    title: 'Полить цветы',
-    icon: 'flower',
-    done: true,
-  },
-];
-
-// Порядок элементов в панели статистики
-const RING_ORDER = [
-  'clean',
-  'hygiene',
-  'run',
-  null,
-  'water',
-  'read',
-];
 
 const FILTERS: Filter[] = [
   'Активные',
@@ -206,34 +111,36 @@ function HomeContent(props: {
 
   const doneTasks = tasks.filter((task) => task.done).length;
 
-  // Формируем данные для готового компонента StatsPanel
-  const statsItems = RING_ORDER.map((id) => {
-    if (id === null) {
-      return {
-        title: 'Дела',
-        label: `${doneTasks}/${tasks.length}`,
-        progress: tasks.length
-          ? doneTasks / tasks.length
-          : 0,
-        color: '#5cb4f0',
-      };
-    }
+  const { width } = useWindowDimensions();
 
-    const habit = habits.find((item) => item.id === id);
-
-    if (!habit) return null;
-
-    const progress = habit.goal > 0
-      ? habit.current / habit.goal
-      : 0;
+  // Кружки: привычки по порядку, кружок «Дела» стоит после первых трёх
+  const habitRings = habits.map((habit) => {
+    const progress = habit.goal > 0 ? habit.current / habit.goal : 0;
 
     return {
+      id: habit.id,
       title: habit.title,
-      label: `${Math.round(Math.min(progress, 1) * 100)}%`,
+      label: habit.showPercent
+        ? `${Math.round(Math.min(progress, 1) * 100)}%`
+        : `${habit.current}/${habit.goal}`,
       progress,
       color: habit.color,
     };
-  }).filter((item) => item !== null);
+  });
+
+  const tasksRing = {
+    id: 'tasks',
+    title: 'Дела',
+    label: `${doneTasks}/${tasks.length}`,
+    progress: tasks.length ? doneTasks / tasks.length : 0,
+    color: '#5cb4f0',
+  };
+
+  const statsItems = [...habitRings];
+  statsItems.splice(Math.min(3, statsItems.length), 0, tasksRing);
+
+  // Каждому кружку отводим по 85 px, но не меньше ширины экрана
+  const statsWidth = Math.max(statsItems.length * 85, width - 50);
 
   return (
     <ScrollView
@@ -249,7 +156,7 @@ function HomeContent(props: {
         showsHorizontalScrollIndicator={false}
         style={styles.statsScroll}
       >
-        <View style={styles.statsWrapper}>
+        <View style={{ width: statsWidth }}>
           <StatsPanel items={statsItems} />
         </View>
       </ScrollView>
@@ -295,34 +202,7 @@ function HomeContent(props: {
 /* ---------- Основной компонент ---------- */
 
 export default function HomeScreen() {
-  const [habits, setHabits] = useState<Habit[]>(INITIAL_HABITS);
-  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
-
-  // Отметка привычки
-  const toggleHabit = (id: string) => {
-    setHabits((list) =>
-      list.map((habit) =>
-        habit.id === id
-          ? {
-              ...habit,
-              done: !habit.done,
-              current: habit.current + (habit.done ? -1 : 1),
-            }
-          : habit
-      )
-    );
-  };
-
-  // Отметка дела
-  const toggleTask = (id: string) => {
-    setTasks((list) =>
-      list.map((task) =>
-        task.id === id
-          ? { ...task, done: !task.done }
-          : task
-      )
-    );
-  };
+  const { habits, tasks, toggleHabit, toggleTask } = useItems();
 
   return (
     <StarBackground>
@@ -350,10 +230,6 @@ const styles = StyleSheet.create({
 
   statsScroll: {
     marginTop: 22,
-  },
-
-  statsWrapper: {
-    width: 510,
   },
 
   filters: {

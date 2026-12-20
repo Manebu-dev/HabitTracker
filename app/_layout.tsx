@@ -1,10 +1,11 @@
-
 import React, { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+
+import { ItemsProvider } from '../store/ItemsContext';
 
 // Основные экраны приложения
 const SCREENS = [
@@ -188,7 +189,7 @@ function BottomBar({ state }: BarProps) {
 
 export default function Layout() {
   return (
-    <>
+    <ItemsProvider>
       <StatusBar style="light" />
 
       <Tabs
@@ -214,7 +215,7 @@ export default function Layout() {
           }}
         />
       </Tabs>
-    </>
+    </ItemsProvider>
   );
 }
 

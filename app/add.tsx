@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import FormSection from '../components/FormSection';
 import StarBackground from '../components/StarBackground';
 import ToggleSwitch from '../components/ToggleSwitch';
+import { useItems, type TaskIcon } from '../store/ItemsContext';
 
 /* ---------- Типы ---------- */
 
@@ -151,6 +152,7 @@ function SelectButton({
 
 export default function AddScreen() {
   const insets = useSafeAreaInsets();
+  const { addHabit, addTask } = useItems();
 
   // Что создаём: привычку или дело
   const [type, setType] = useState<'habit' | 'task'>('habit');
@@ -220,9 +222,34 @@ export default function AddScreen() {
     );
   };
 
+  // Сброс формы (экран остаётся в памяти, поэтому чистим вручную)
+  const resetForm = () => {
+    setType('habit');
+    setName('');
+    setDescription('');
+    setEmojiEnabled(true);
+    setSelectedEmoji('🏃');
+    setCustomEmoji('');
+    setRepeatEnabled(true);
+    setWeeklyEnabled(true);
+    setMonthlyEnabled(true);
+    setSelectedDays(['пн', 'вт', 'ср', 'чт', 'пт']);
+    setSelectedDate(1);
+    setDateEnabled(false);
+    setDateValue('');
+    setPercentEnabled(true);
+    setGoal('30');
+    setIconEnabled(false);
+    setSelectedIcon(ICONS[0]);
+    setSelectedDay(null);
+    setReminder('Нет');
+  };
+
   // Сохранение
   const handleSave = () => {
-    if (!name.trim()) {
+    const title = name.trim();
+
+    if (!title) {
       Alert.alert(
         'Ошибка',
         type === 'habit'
@@ -232,16 +259,36 @@ export default function AddScreen() {
       return;
     }
 
-    Alert.alert(
-      'Сохранение',
-      `${type === 'habit' ? 'Привычка' : 'Дело'} «${name}» готов${type === 'habit' ? 'а' : 'о'} к сохранению!`,
-      [
-        {
-          text: 'ОК',
-          onPress: () => router.back(),
-        },
-      ]
-    );
+    if (type === 'habit') {
+      const goalNumber = parseInt(goal, 10);
+
+      addHabit({
+        title,
+        emoji: emojiEnabled ? customEmoji.trim() || selectedEmoji || '✅' : '✅',
+        goal: goalNumber > 0 ? goalNumber : 30,
+        showPercent: percentEnabled,
+        description: description.trim(),
+        reminder,
+        weekDays: repeatEnabled && weeklyEnabled ? selectedDays : [],
+        monthDay: repeatEnabled && monthlyEnabled ? selectedDate : null,
+      });
+    } else {
+      const date =
+        selectedDay === null
+          ? null
+          : `${year}-${String(month + 1).padStart(2, '0')}-${String(selectedDay).padStart(2, '0')}`;
+
+      addTask({
+        title,
+        icon: (iconEnabled ? selectedIcon : 'checkbox-marked-circle-outline') as TaskIcon,
+        description: description.trim(),
+        reminder,
+        date,
+      });
+    }
+
+    resetForm();
+    router.navigate('/');
   };
 
   return (
@@ -519,7 +566,10 @@ export default function AddScreen() {
               return (
                 <Pressable
                   key={icon}
-                  onPress={() => setSelectedIcon(icon)}
+                  onPress={() => {
+                    setSelectedIcon(icon);
+                    setIconEnabled(true);
+                  }}
                   style={[styles.iconButton, selected && styles.iconSelected]}
                 >
                   <MaterialCommunityIcons
@@ -641,26 +691,24 @@ const styles = StyleSheet.create({
   // Дело: иконки
   titleOnly: { justifyContent: 'center', paddingLeft: 18 },
 
-iconList: {
-  flexDirection: 'row',
-  justifyContent: 'center',
-  alignItems: 'center',
-  gap: 4,
-  paddingHorizontal: 10,
-  paddingVertical: 10,
-},
+  iconList: {
+    flexDirection: 'row',
+    gap: 3,
+    paddingLeft: 23,
+    paddingTop: 9,
+    paddingBottom: 3,
+  },
 
-iconButton: {
-  flex: 1,
-  maxWidth: 38,
-  height: 38,
-  borderRadius: 6,
-  backgroundColor: '#333',
-  borderWidth: 1,
-  borderColor: '#999',
-  alignItems: 'center',
-  justifyContent: 'center',
-},
+  iconButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 6,
+    backgroundColor: '#333',
+    borderWidth: 1,
+    borderColor: '#999',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   iconSelected: {
     backgroundColor: '#fff',
