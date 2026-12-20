@@ -1,3 +1,4 @@
+
 import React, { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, router, type Href } from 'expo-router';
@@ -5,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 
-// name совпадает с именем файла в папке app
+// Основные экраны приложения
 const SCREENS = [
   { name: 'index', title: 'Главная', label: 'Главное' },
   { name: 'progress', title: 'Прогресс', label: 'Прогресс' },
@@ -14,8 +15,7 @@ const SCREENS = [
   { name: 'profile', title: 'Профиль', label: 'Профиль' },
 ];
 
-/* ---------- Шапка: название экрана, добавление, серия, профиль ---------- */
-
+/* ---------- Верхняя шапка ---------- */
 
 function Header({ title }: { title: string }) {
   const insets = useSafeAreaInsets();
@@ -27,12 +27,12 @@ function Header({ title }: { title: string }) {
 
       <View style={styles.headerButtons}>
         <Pressable
-  style={styles.headerCircle}
-  onPress={() => router.navigate('/add' as Href)}
-  accessibilityLabel="Добавить"
->
-  <Ionicons name="add" size={28} color="#fff" />
-</Pressable>
+          style={styles.headerCircle}
+          onPress={() => router.navigate('/add' as Href)}
+          accessibilityLabel="Добавить"
+        >
+          <Ionicons name="add" size={28} color="#fff" />
+        </Pressable>
 
         <View style={styles.flame}>
           <Ionicons name="flame" size={40} color="#ffa514" />
@@ -53,52 +53,127 @@ function Header({ title }: { title: string }) {
   );
 }
 
+/* ---------- Иконки нижнего меню ---------- */
 
-/* ---------- Нижнее меню ---------- */
-
-function TabIcon({ tab, active }: { tab: string; active: boolean }) {
+function TabIcon({
+  tab,
+  active,
+}: {
+  tab: string;
+  active: boolean;
+}) {
   switch (tab) {
     case 'index':
-      return <Ionicons name={active ? 'home' : 'home-outline'} size={36} color="#fff" />;
+      return (
+        <Ionicons
+          name={active ? 'home' : 'home-outline'}
+          size={36}
+          color="#fff"
+        />
+      );
+
     case 'progress':
       return (
         <View style={styles.dashedCircle}>
           <Ionicons name="checkmark" size={26} color="#fff" />
         </View>
       );
+
     case 'stats':
-      return <Ionicons name={active ? 'stats-chart' : 'stats-chart-outline'} size={36} color="#fff" />;
+      return (
+        <Ionicons
+          name={active ? 'stats-chart' : 'stats-chart-outline'}
+          size={36}
+          color="#fff"
+        />
+      );
+
     case 'benefit':
       return (
         <View style={styles.pluses}>
-          <Ionicons name="add" size={28} color="#fff" style={styles.plusLeft} />
-          <Ionicons name="add" size={20} color="#fff" style={styles.plusTop} />
-          <Ionicons name="add" size={20} color="#fff" style={styles.plusBottom} />
+          <Ionicons
+            name="add"
+            size={28}
+            color="#fff"
+            style={styles.plusLeft}
+          />
+          <Ionicons
+            name="add"
+            size={20}
+            color="#fff"
+            style={styles.plusTop}
+          />
+          <Ionicons
+            name="add"
+            size={20}
+            color="#fff"
+            style={styles.plusBottom}
+          />
         </View>
       );
+
     case 'profile':
-      return <Ionicons name={active ? 'person-circle' : 'person-circle-outline'} size={42} color="#fff" />;
+      return (
+        <Ionicons
+          name={active ? 'person-circle' : 'person-circle-outline'}
+          size={42}
+          color="#fff"
+        />
+      );
+
     default:
       return null;
   }
 }
 
-type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+/* ---------- Нижняя панель ---------- */
+
+type BarProps = Parameters<
+  NonNullable<ComponentProps<typeof Tabs>['tabBar']>
+>[0];
 
 function BottomBar({ state }: BarProps) {
   const insets = useSafeAreaInsets();
 
+  // Скрываем панель на экране создания
+  if (state.routes[state.index]?.name === 'add') {
+    return null;
+  }
+
   return (
     <View style={{ backgroundColor: '#090909' }}>
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View
+        style={[
+          styles.bottomBar,
+          { paddingBottom: Math.max(insets.bottom, 12) },
+        ]}
+      >
         {SCREENS.map((s) => {
-          const active = state.routes[state.index].name === s.name;
+          const active =
+            state.routes[state.index].name === s.name;
+
           return (
-            <Pressable key={s.name} style={styles.tab} onPress={() => router.navigate((s.name === 'index' ? '/' : `/${s.name}`) as Href)}>
+            <Pressable
+              key={s.name}
+              style={styles.tab}
+              onPress={() =>
+                router.navigate(
+                  (s.name === 'index' ? '/' : `/${s.name}`) as Href
+                )
+              }
+            >
               <View style={styles.tabIconBox}>
                 <TabIcon tab={s.name} active={active} />
               </View>
-              <Text style={[styles.tabLabel, active && styles.tabLabelActive]} numberOfLines={1} adjustsFontSizeToFit>
+
+              <Text
+                style={[
+                  styles.tabLabel,
+                  active && styles.tabLabelActive,
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
                 {s.label}
               </Text>
             </Pressable>
@@ -115,35 +190,60 @@ export default function Layout() {
   return (
     <>
       <StatusBar style="light" />
-      <Tabs tabBar={(props) => <BottomBar {...props} />}>
+
+      <Tabs
+        tabBar={(props) => <BottomBar {...props} />}
+      >
         {SCREENS.map((s) => (
           <Tabs.Screen
-      key={s.name}
-      name={s.name}
-      options={{
-        title: s.title,
-        header: () => <Header title={s.title} />,
-      }}
-    />
-  ))}
+            key={s.name}
+            name={s.name}
+            options={{
+              title: s.title,
+              header: () => <Header title={s.title} />,
+            }}
+          />
+        ))}
 
-  <Tabs.Screen
-    name="add"
-    options={{
-      href: null,
-      title: 'Добавить привычку',
-      header: () => <Header title="Добавить привычку" />,
-    }}
-  />
+        {/* Экран создания привычки */}
+        <Tabs.Screen
+          name="add"
+          options={{
+            href: null,
+            headerShown: false,
+          }}
+        />
       </Tabs>
     </>
   );
 }
 
+/* ---------- Стили ---------- */
+
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 25, paddingBottom: 6, backgroundColor: '#090909' },
-  headerTitle: { color: '#fff', fontSize: 24, fontWeight: '700' },
-  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+
+  // Верхняя шапка
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 25,
+    paddingBottom: 6,
+    backgroundColor: '#090909',
+  },
+
+  headerTitle: {
+    color: '#fff',
+    fontSize: 24,
+    fontWeight: '700',
+  },
+
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+
   headerCircle: {
     width: 40,
     height: 40,
@@ -153,7 +253,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  flame: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
+
+  flame: {
+    width: 40,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   flameText: {
     position: 'absolute',
     bottom: 3,
@@ -164,6 +271,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 4,
   },
 
+  // Нижняя панель
   bottomBar: {
     flexDirection: 'row',
     paddingTop: 12,
@@ -175,10 +283,29 @@ const styles = StyleSheet.create({
     borderBottomWidth: 0,
     borderColor: '#fff',
   },
-  tab: { flex: 1, alignItems: 'center' },
-  tabIconBox: { height: 44, alignItems: 'center', justifyContent: 'center' },
-  tabLabel: { color: '#fff', fontSize: 12, marginTop: 3 },
-  tabLabelActive: { fontWeight: '800' },
+
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+  },
+
+  tabIconBox: {
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  tabLabel: {
+    color: '#fff',
+    fontSize: 12,
+    marginTop: 3,
+  },
+
+  tabLabelActive: {
+    fontWeight: '800',
+  },
+
+  // Иконка прогресса
   dashedCircle: {
     width: 40,
     height: 40,
@@ -189,8 +316,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pluses: { width: 44, height: 40 },
-  plusLeft: { position: 'absolute', left: 0, top: 7 },
-  plusTop: { position: 'absolute', right: 2, top: 1 },
-  plusBottom: { position: 'absolute', right: 2, bottom: 1 },
+
+  // Иконка пользы
+  pluses: {
+    width: 44,
+    height: 40,
+  },
+
+  plusLeft: {
+    position: 'absolute',
+    left: 0,
+    top: 7,
+  },
+
+  plusTop: {
+    position: 'absolute',
+    right: 2,
+    top: 1,
+  },
+
+  plusBottom: {
+    position: 'absolute',
+    right: 2,
+    bottom: 1,
+  },
+
 });
