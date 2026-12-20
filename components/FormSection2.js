@@ -12,12 +12,11 @@ export default function FormSection({ children, style }) {
 
 const styles = StyleSheet.create({
   container: {
-    width: '100%',
     borderWidth: 1,
     borderColor: '#aaa',
     borderRadius: 12,
+    backgroundColor: 'rgba(20,20,20,0.5)',
+    marginBottom: 8,
     overflow: 'hidden',
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    marginBottom: 9,
   },
 });
