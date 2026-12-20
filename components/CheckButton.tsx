@@ -2,7 +2,13 @@ import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-export default function CheckButton({ done, onPress, size = 32 }) {
+type CheckButtonProps = {
+  done?: boolean;
+  onPress?: () => void;
+  size?: number;
+};
+
+export default function CheckButton({ done = false, onPress, size = 32 }: CheckButtonProps) {
   return (
     <Pressable
       onPress={onPress}

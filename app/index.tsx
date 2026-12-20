@@ -23,16 +23,6 @@ import { useItems, type Habit, type Task } from '../store/ItemsContext';
 
 /* ---------- Типы и начальные данные ---------- */
 
-type HabitCardProps = {
-  title: string;
-  emoji: string;
-  current: number;
-  total: number;
-  done: boolean;
-  onToggle: () => void;
-};
-
-const TypedHabitCard = HabitCard as unknown as React.ComponentType<HabitCardProps>;
 type Filter = 'Активные' | 'Завершённые' | 'Всё';
 
 const FILTERS: Filter[] = [
@@ -68,17 +58,20 @@ function Section(props: {
         <SubTitle>Привычки</SubTitle>
       )}
 
-{props.habits.map((habit) => (
-  <TypedHabitCard
-    key={habit.id}
-    title={habit.title}
-    emoji={habit.emoji}
-    current={habit.current}
-    total={habit.goal}
-    done={habit.done}
-    onToggle={() => props.onToggleHabit(habit.id)}
-  />
-))}
+      {props.habits.map((habit) => (
+        <HabitCard
+          key={habit.id}
+          title={habit.title}
+          emoji={habit.emoji}
+          current={habit.current}
+          total={habit.goal}
+          done={habit.done}
+          time={habit.time}
+          reminder={habit.reminder}
+          description={habit.description}
+          onToggle={() => props.onToggleHabit(habit.id)}
+        />
+      ))}
 
       {props.tasks.length > 0 && (
         <SubTitle>Дела</SubTitle>
@@ -90,6 +83,10 @@ function Section(props: {
           title={task.title}
           icon={task.icon}
           done={task.done}
+          time={task.time}
+          date={task.date}
+          reminder={task.reminder}
+          description={task.description}
           onToggle={() => props.onToggleTask(task.id)}
         />
       ))}

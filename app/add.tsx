@@ -212,6 +212,7 @@ export default function AddScreen() {
 
   // Напоминания
   const [reminder, setReminder] = useState('Нет');
+  const [time, setTime] = useState('');
 
   // Переключение дней недели
   const toggleDay = (day: string) => {
@@ -243,6 +244,7 @@ export default function AddScreen() {
     setSelectedIcon(ICONS[0]);
     setSelectedDay(null);
     setReminder('Нет');
+    setTime('');
   };
 
   // Сохранение
@@ -259,6 +261,20 @@ export default function AddScreen() {
       return;
     }
 
+    // Время: «ЧЧ:ММ», необязательное
+    if (time) {
+      const [h, m] = time.split(':').map(Number);
+      if (!/^\d{2}:\d{2}$/.test(time) || h > 23 || m > 59) {
+        Alert.alert('Ошибка', 'Введите время в формате ЧЧ:ММ, например 16:00');
+        return;
+      }
+    }
+
+    if (reminder !== 'Нет' && !time) {
+      Alert.alert('Ошибка', 'Укажите время, чтобы получить напоминание');
+      return;
+    }
+
     if (type === 'habit') {
       const goalNumber = parseInt(goal, 10);
 
@@ -269,6 +285,7 @@ export default function AddScreen() {
         showPercent: percentEnabled,
         description: description.trim(),
         reminder,
+        time: time || null,
         weekDays: repeatEnabled && weeklyEnabled ? selectedDays : [],
         monthDay: repeatEnabled && monthlyEnabled ? selectedDate : null,
       });
@@ -283,6 +300,7 @@ export default function AddScreen() {
         icon: (iconEnabled ? selectedIcon : 'checkbox-marked-circle-outline') as TaskIcon,
         description: description.trim(),
         reminder,
+        time: time || null,
         date,
       });
     }
@@ -632,6 +650,30 @@ export default function AddScreen() {
           </>
         )}
 
+        {/* ---------- Время ---------- */}
+
+        <View style={styles.timeSection}>
+          <Text style={styles.reminderTitle}>Время</Text>
+
+          <TextInput
+            value={time}
+            onChangeText={(value) => {
+              // оставляем только цифры и сами ставим двоеточие: 1630 → 16:30
+              const digits = value.replace(/\D/g, '').slice(0, 4);
+              setTime(
+                digits.length > 2
+                  ? `${digits.slice(0, 2)}:${digits.slice(2)}`
+                  : digits
+              );
+            }}
+            placeholder="ЧЧ:ММ"
+            placeholderTextColor="#777"
+            keyboardType="numeric"
+            maxLength={5}
+            style={styles.timeInput}
+          />
+        </View>
+
         {/* ---------- Напоминания ---------- */}
 
         <View style={styles.reminderSection}>
@@ -691,24 +733,26 @@ const styles = StyleSheet.create({
   // Дело: иконки
   titleOnly: { justifyContent: 'center', paddingLeft: 18 },
 
-  iconList: {
-    flexDirection: 'row',
-    gap: 3,
-    paddingLeft: 23,
-    paddingTop: 9,
-    paddingBottom: 3,
-  },
+iconList: {
+  flexDirection: 'row',
+  justifyContent: 'center',
+  alignItems: 'center',
+  gap: 4,
+  paddingHorizontal: 10,
+  paddingVertical: 10,
+},
 
-  iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 6,
-    backgroundColor: '#333',
-    borderWidth: 1,
-    borderColor: '#999',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+iconButton: {
+  flex: 1,
+  maxWidth: 38,
+  height: 38,
+  borderRadius: 6,
+  backgroundColor: '#333',
+  borderWidth: 1,
+  borderColor: '#999',
+  alignItems: 'center',
+  justifyContent: 'center',
+},
 
   iconSelected: {
     backgroundColor: '#fff',
@@ -995,6 +1039,28 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#999',
     textAlign: 'center',
+  },
+
+  // Время
+  timeSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 14,
+    paddingHorizontal: 25,
+  },
+
+  timeInput: {
+    width: 72,
+    height: 30,
+    borderWidth: 1,
+    borderColor: '#d9d9d9',
+    borderRadius: 10,
+    backgroundColor: 'rgba(30,30,30,0.65)',
+    color: '#fff',
+    fontSize: 15,
+    textAlign: 'center',
+    padding: 0,
   },
 
   // Напоминания

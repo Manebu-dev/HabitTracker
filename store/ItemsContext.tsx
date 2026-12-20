@@ -14,6 +14,7 @@ export type Habit = {
   color: string;
   done: boolean;
   showPercent: boolean;       // false — в кольце «5/30» вместо процентов
+  time?: string | null;       // время выполнения «ЧЧ:ММ»
   description?: string;
   reminder?: string;
   weekDays?: string[];        // дни недели повторения
@@ -27,6 +28,7 @@ export type Task = {
   done: boolean;
   description?: string;
   reminder?: string;
+  time?: string | null;       // время выполнения «ЧЧ:ММ»
   date?: string | null;       // дата в формате ГГГГ-ММ-ДД
 };
 
