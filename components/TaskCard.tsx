@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 import CardFrame from './CardFrame';
 import CheckButton from './CheckButton';
+import BellBadge from './BellBadge';
 import { getTimeInfo, useNow } from './timeInfo';
 
 type TaskCardProps = {
@@ -31,25 +32,18 @@ export default function TaskCard({
   const info = getTimeInfo(time, reminder, date, now);
 
   return (
-    <CardFrame done={done} style={styles.body}>
+    <CardFrame
+      done={done}
+      style={styles.body}
+      corner={<BellBadge state={info.bell} size={32} />}
+    >
       <MaterialCommunityIcons name={icon} size={26} color="#fff" />
 
       <View style={styles.info}>
-        <View style={styles.titleRow}>
-          <Text style={styles.titleLine} numberOfLines={2}>
-            <Text style={styles.title}>{title}</Text>
-            {info.timeText && <Text style={styles.time}>{`  (${info.timeText})`}</Text>}
-          </Text>
-
-          {info.bell !== 'none' && (
-            <Ionicons
-              name={info.bell === 'filled' ? 'notifications' : 'notifications-outline'}
-              size={14}
-              color="#fff"
-              style={styles.bell}
-            />
-          )}
-        </View>
+        <Text style={styles.titleLine} numberOfLines={2}>
+          <Text style={styles.title}>{title}</Text>
+          {info.timeText && <Text style={styles.time}>{`  (${info.timeText})`}</Text>}
+        </Text>
 
         {!!description && (
           <Text style={styles.description} numberOfLines={2}>
@@ -66,10 +60,8 @@ export default function TaskCard({
 const styles = StyleSheet.create({
   body: { paddingVertical: 7, paddingLeft: 10, paddingRight: 14 },
   info: { flex: 1, marginHorizontal: 10 },
-  titleRow: { flexDirection: 'row', alignItems: 'center' },
   titleLine: { flexShrink: 1 },
   title: { color: '#fff', fontSize: 13, fontWeight: '600' },
   time: { color: '#fff', fontSize: 13, fontWeight: '400' },
-  bell: { marginLeft: 6 },
   description: { color: '#e0e0e0', fontSize: 10, fontStyle: 'italic', marginTop: 3 },
 });

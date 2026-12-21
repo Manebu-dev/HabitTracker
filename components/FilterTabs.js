@@ -21,17 +21,17 @@ export default function FilterTabs({ options, value, onChange }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'center' },
+  row: { flexDirection: 'row', justifyContent: 'flex-end' },
   tab: {
     backgroundColor: '#3b3b3b',
     borderWidth: 1,
     borderColor: '#fff',
     borderRadius: 8,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    marginHorizontal: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginLeft: 4,
   },
   tabActive: { backgroundColor: '#fff' },
-  text: { color: '#fff', fontSize: 13 },
+  text: { color: '#fff', fontSize: 12 },
   textActive: { color: '#000' },
 });

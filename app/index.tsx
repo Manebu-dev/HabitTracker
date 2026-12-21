@@ -17,6 +17,7 @@ import HabitCard from '../components/HabitCard';
 import TaskCard from '../components/TaskCard';
 import StatsPanel from '../components/StatsPanel';
 import FilterTabs from '../components/FilterTabs';
+import DayStrip from '../components/DayStrip';
 import StarBackground from '../components/StarBackground';
 import { SectionTitle, SubTitle } from '../components/Headings';
 import { useItems, type Habit, type Task } from '../store/ItemsContext';
@@ -39,6 +40,7 @@ function Section(props: {
   tasks: Task[];
   onToggleHabit: (id: string) => void;
   onToggleTask: (id: string) => void;
+  right?: React.ReactNode;   // то, что стоит справа от заголовка (фильтры)
 }) {
   const empty =
     props.habits.length === 0 &&
@@ -46,7 +48,10 @@ function Section(props: {
 
   return (
     <View>
-      <SectionTitle>{props.title}</SectionTitle>
+      <View style={styles.headingRow}>
+        <SectionTitle>{props.title}</SectionTitle>
+        {props.right && <View style={styles.headingRight}>{props.right}</View>}
+      </View>
 
       {empty && (
         <Text style={styles.empty}>
@@ -103,6 +108,16 @@ function HomeContent(props: {
   onToggleTask: (id: string) => void;
 }) {
   const [filter, setFilter] = useState<Filter>('Всё');
+  const [selectedDay, setSelectedDay] = useState(() => new Date());
+
+  // Фильтры стоят справа от первого показанного заголовка
+  const tabs = (
+    <FilterTabs
+      options={FILTERS}
+      value={filter}
+      onChange={(value: Filter) => setFilter(value)}
+    />
+  );
 
   const { habits, tasks } = props;
 
@@ -158,14 +173,10 @@ function HomeContent(props: {
         </View>
       </ScrollView>
 
-      {/* Фильтры */}
+      {/* Дни недели и месяц */}
 
-      <View style={styles.filters}>
-        <FilterTabs
-          options={FILTERS}
-          value={filter}
-          onChange={(value: Filter) => setFilter(value)}
-        />
+      <View style={styles.dayStrip}>
+        <DayStrip selected={selectedDay} onSelect={setSelectedDay} />
       </View>
 
       {/* Активные элементы */}
@@ -177,6 +188,7 @@ function HomeContent(props: {
           tasks={tasks.filter((task) => !task.done)}
           onToggleHabit={props.onToggleHabit}
           onToggleTask={props.onToggleTask}
+          right={tabs}
         />
       )}
 
@@ -189,6 +201,7 @@ function HomeContent(props: {
           tasks={tasks.filter((task) => task.done)}
           onToggleHabit={props.onToggleHabit}
           onToggleTask={props.onToggleTask}
+          right={filter === 'Завершённые' ? tabs : undefined}
         />
       )}
 
@@ -229,9 +242,18 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
 
-  filters: {
+  dayStrip: {
     marginTop: 22,
-    marginBottom: 4,
+  },
+
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+
+  headingRight: {
+    marginTop: 14,
   },
 
   empty: {

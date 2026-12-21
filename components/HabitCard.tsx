@@ -1,9 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-
 import CardFrame from './CardFrame';
 import CheckButton from './CheckButton';
+import BellBadge from './BellBadge';
 import { getTimeInfo, useNow } from './timeInfo';
 
 type HabitCardProps = {
@@ -35,29 +34,24 @@ export default function HabitCard({
   const info = getTimeInfo(time, reminder, null, now);
 
   return (
-    <CardFrame done={done} style={styles.body}>
+    <CardFrame
+      done={done}
+      style={styles.body}
+      corner={<BellBadge state={info.bell} />}
+    >
       <View style={styles.icon}>
         <Text style={styles.emoji}>{emoji}</Text>
       </View>
 
       <View style={styles.info}>
-        {/* Название, время, «через …» и колокольчик */}
-        <View style={styles.titleRow}>
-          <Text style={styles.titleLine} numberOfLines={2}>
-            <Text style={styles.title}>{title}</Text>
-            {info.timeText && <Text style={styles.time}>{` (${info.timeText})`}</Text>}
-            {info.relative && <Text style={styles.relative}>{`  (${info.relative})`}</Text>}
-          </Text>
+        {/* Название и время */}
+        <Text style={styles.titleLine} numberOfLines={1}>
+          <Text style={styles.title}>{title}</Text>
+          {info.timeText && <Text style={styles.time}>{` (${info.timeText})`}</Text>}
+        </Text>
 
-          {info.bell !== 'none' && (
-            <Ionicons
-              name={info.bell === 'filled' ? 'notifications' : 'notifications-outline'}
-              size={16}
-              color="#fff"
-              style={styles.bell}
-            />
-          )}
-        </View>
+        {/* Через сколько начнётся / сколько назад началась — всегда под названием */}
+        {info.relative && <Text style={styles.relative}>{`(${info.relative})`}</Text>}
 
         {/* Прогресс */}
         <View style={styles.row}>
@@ -68,11 +62,13 @@ export default function HabitCard({
           <Text style={styles.counter}>{current}/{total}</Text>
         </View>
 
-        {/* Описание */}
+        {/* Описание под разделительной чертой */}
         {!!description && (
-          <Text style={styles.description} numberOfLines={3}>
-            {`"${description}"`}
-          </Text>
+          <View style={styles.noteBox}>
+            <Text style={styles.description} numberOfLines={3}>
+              {`"${description}"`}
+            </Text>
+          </View>
         )}
       </View>
 
@@ -96,12 +92,10 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 28 },
   info: { flex: 1, marginHorizontal: 10 },
 
-  titleRow: { flexDirection: 'row', alignItems: 'center' },
   titleLine: { flexShrink: 1 },
   title: { color: '#fff', fontSize: 19, fontWeight: '800' },
   time: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  relative: { color: '#aaa', fontSize: 11, fontWeight: '400' },
-  bell: { marginLeft: 6 },
+  relative: { color: '#aaa', fontSize: 11, marginBottom: 1 },
 
   row: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
   label: { color: '#fff', fontSize: 13, marginRight: 5 },
@@ -117,10 +111,15 @@ const styles = StyleSheet.create({
   fill: { height: '100%', backgroundColor: '#118a1e' },
   counter: { color: '#fff', fontSize: 10, marginLeft: 6 },
 
+  noteBox: {
+    marginTop: 8,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: '#1d1d1d',
+  },
   description: {
     color: '#e0e0e0',
     fontSize: 11,
     fontStyle: 'italic',
-    marginTop: 6,
   },
 });
