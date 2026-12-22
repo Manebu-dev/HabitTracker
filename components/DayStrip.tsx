@@ -101,7 +101,12 @@ export default function DayStrip({ selected, onSelect }: DayStripProps) {
                     style={[styles.dayCell, { width: cell }]}
                     onPress={() => onSelect(day)}
                   >
-                    <View style={[styles.dayCircle, active && styles.dayCircleActive]}>
+                    {/* collapsable={false} — Android не должен «схлопывать» этот View,
+                        иначе у выбранного числа пропадает скругление */}
+                    <View
+                      collapsable={false}
+                      style={[styles.dayCircle, active && styles.dayCircleActive]}
+                    >
                       <Text style={[styles.dayText, active && styles.dayTextActive]}>
                         {day.getDate()}
                       </Text>
@@ -137,22 +142,26 @@ const styles = StyleSheet.create({
   },
   scrollBox: { flex: 1, marginHorizontal: 6 },
   dayCell: { alignItems: 'center' },
+  // Круг есть у всех чисел (прозрачный), у выбранного он белый
   dayCircle: {
     width: 42,
     height: 42,
     borderRadius: 21,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    backgroundColor: 'transparent',
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayCircleActive: { backgroundColor: '#fff' },
+  dayCircleActive: { backgroundColor: '#fff', borderColor: '#fff' },
   dayText: { color: '#fff', fontSize: 23 },
   dayTextActive: { color: '#000', fontWeight: '700' },
   month: {
     color: '#9a9a9a',
     fontSize: 15,
     fontStyle: 'italic',
-    textAlign: 'right',
-    paddingRight: 36,
+    textAlign: 'center',
     marginTop: 2,
   },
 });
