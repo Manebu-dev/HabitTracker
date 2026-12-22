@@ -20,17 +20,20 @@ import FilterTabs from '../components/FilterTabs';
 import DayStrip from '../components/DayStrip';
 import StarBackground from '../components/StarBackground';
 import { SectionTitle, SubTitle } from '../components/Headings';
-import { useItems, type Habit, type Task } from '../store/ItemsContext';
+import {
+  useItems,
+  habitOccursOn,
+  taskOccursOn,
+  toISODate,
+  type Habit,
+  type Task,
+} from '../store/ItemsContext';
 
 /* ---------- Типы и начальные данные ---------- */
 
-type Filter = 'Активные' | 'Завершённые' | 'Всё';
+type Filter = 'Активные' | 'Завершённые';
 
-const FILTERS: Filter[] = [
-  'Активные',
-  'Завершённые',
-  'Всё',
-];
+const FILTERS: Filter[] = ['Активные', 'Завершённые'];
 
 /* ---------- Блок активных и завершённых ---------- */
 
@@ -38,6 +41,7 @@ function Section(props: {
   title: string;
   habits: Habit[];
   tasks: Task[];
+  dayISO: string;            // выбранный день ГГГГ-ММ-ДД
   onToggleHabit: (id: string) => void;
   onToggleTask: (id: string) => void;
   right?: React.ReactNode;   // то, что стоит справа от заголовка (фильтры)
@@ -47,10 +51,9 @@ function Section(props: {
     props.tasks.length === 0;
 
   return (
-    <View>
+    <View style={styles.section}>
       <View style={styles.headingRow}>
         <SectionTitle>{props.title}</SectionTitle>
-        {props.right && <View style={styles.headingRight}>{props.right}</View>}
       </View>
 
       {empty && (
@@ -68,10 +71,11 @@ function Section(props: {
           key={habit.id}
           title={habit.title}
           emoji={habit.emoji}
-          current={habit.current}
+          current={habit.doneDates.length}
           total={habit.goal}
-          done={habit.done}
+          done={habit.doneDates.includes(props.dayISO)}
           time={habit.time}
+          date={props.dayISO}
           reminder={habit.reminder}
           description={habit.description}
           onToggle={() => props.onToggleHabit(habit.id)}
@@ -95,6 +99,9 @@ function Section(props: {
           onToggle={() => props.onToggleTask(task.id)}
         />
       ))}
+
+      {/* Фильтры: лежат поверх правого края секции, не сдвигая содержимое */}
+      {props.right && <View style={styles.headingRight}>{props.right}</View>}
     </View>
   );
 }
@@ -104,22 +111,36 @@ function Section(props: {
 function HomeContent(props: {
   habits: Habit[];
   tasks: Task[];
-  onToggleHabit: (id: string) => void;
+  onToggleHabit: (id: string, dayISO: string) => void;
   onToggleTask: (id: string) => void;
 }) {
-  const [filter, setFilter] = useState<Filter>('Всё');
+  // Выбранные фильтры. Ничего не выбрано или выбраны оба — показываем всё,
+  // выбран один — показываем только его
+  const [filters, setFilters] = useState<Filter[]>([]);
   const [selectedDay, setSelectedDay] = useState(() => new Date());
 
-  // Фильтры стоят справа от первого показанного заголовка
+  const toggleFilter = (item: Filter) => {
+    setFilters((list) =>
+      list.includes(item) ? list.filter((f) => f !== item) : [...list, item]
+    );
+  };
+
+  const showAll = filters.length !== 1;
+  const showActive = showAll || filters.includes('Активные');
+  const showDone = showAll || filters.includes('Завершённые');
+
+  // Кнопки стоят справа от первого показанного заголовка
   const tabs = (
-    <FilterTabs
-      options={FILTERS}
-      value={filter}
-      onChange={(value: Filter) => setFilter(value)}
-    />
+    <FilterTabs options={FILTERS} selected={filters} onToggle={toggleFilter} />
   );
 
   const { habits, tasks } = props;
+
+  // Что выпадает на выбранный день
+  const dayISO = toISODate(selectedDay);
+  const dayHabits = habits.filter((habit) => habitOccursOn(habit, selectedDay));
+  const dayTasks = tasks.filter((task) => taskOccursOn(task, selectedDay));
+  const isHabitDone = (habit: Habit) => habit.doneDates.includes(dayISO);
 
   const doneTasks = tasks.filter((task) => task.done).length;
 
@@ -127,14 +148,15 @@ function HomeContent(props: {
 
   // Кружки: привычки по порядку, кружок «Дела» стоит после первых трёх
   const habitRings = habits.map((habit) => {
-    const progress = habit.goal > 0 ? habit.current / habit.goal : 0;
+    const current = habit.doneDates.length;
+    const progress = habit.goal > 0 ? current / habit.goal : 0;
 
     return {
       id: habit.id,
       title: habit.title,
       label: habit.showPercent
         ? `${Math.round(Math.min(progress, 1) * 100)}%`
-        : `${habit.current}/${habit.goal}`,
+        : `${current}/${habit.goal}`,
       progress,
       color: habit.color,
     };
@@ -181,12 +203,13 @@ function HomeContent(props: {
 
       {/* Активные элементы */}
 
-      {filter !== 'Завершённые' && (
+      {showActive && (
         <Section
           title="Активные"
-          habits={habits.filter((habit) => !habit.done)}
-          tasks={tasks.filter((task) => !task.done)}
-          onToggleHabit={props.onToggleHabit}
+          habits={dayHabits.filter((habit) => !isHabitDone(habit))}
+          tasks={dayTasks.filter((task) => !task.done)}
+          dayISO={dayISO}
+          onToggleHabit={(id) => props.onToggleHabit(id, dayISO)}
           onToggleTask={props.onToggleTask}
           right={tabs}
         />
@@ -194,14 +217,15 @@ function HomeContent(props: {
 
       {/* Завершённые элементы */}
 
-      {filter !== 'Активные' && (
+      {showDone && (
         <Section
           title="Завершённые"
-          habits={habits.filter((habit) => habit.done)}
-          tasks={tasks.filter((task) => task.done)}
-          onToggleHabit={props.onToggleHabit}
+          habits={dayHabits.filter(isHabitDone)}
+          tasks={dayTasks.filter((task) => task.done)}
+          dayISO={dayISO}
+          onToggleHabit={(id) => props.onToggleHabit(id, dayISO)}
           onToggleTask={props.onToggleTask}
-          right={filter === 'Завершённые' ? tabs : undefined}
+          right={!showActive ? tabs : undefined}
         />
       )}
 
@@ -246,14 +270,23 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
 
+  // minHeight нужен, чтобы две кнопки помещались, даже когда в секции пусто
+  section: {
+    minHeight: 72,
+  },
+
   headingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
 
+  // Кнопки не сдвигают содержимое: лежат поверх правого края блока
   headingRight: {
-    marginTop: 14,
+    position: 'absolute',
+    right: 0,
+    top: 12,
+    zIndex: 3,
   },
 
   empty: {

@@ -13,6 +13,7 @@ type HabitCardProps = {
   done?: boolean;
   onToggle?: () => void;
   time?: string | null;        // «16:00»
+  date?: string | null;        // день, который показан («2026-12-22»)
   reminder?: string;           // «Нет» / «За час» / «За 2 часа»
   description?: string;
 };
@@ -25,13 +26,14 @@ export default function HabitCard({
   done = false,
   onToggle,
   time,
+  date,
   reminder,
   description,
 }: HabitCardProps) {
   const progress = total > 0 ? Math.min(Math.max(current / total, 0), 1) : 0;
 
   const now = useNow(!!time);
-  const info = getTimeInfo(time, reminder, null, now);
+  const info = getTimeInfo(time, reminder, date, now);
 
   return (
     <CardFrame

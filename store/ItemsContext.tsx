@@ -9,16 +9,17 @@ export type Habit = {
   id: string;
   title: string;
   emoji: string;
-  current: number;
   goal: number;
   color: string;
-  done: boolean;
   showPercent: boolean;       // false — в кольце «5/30» вместо процентов
+  createdAt: string;          // день создания ГГГГ-ММ-ДД: раньше привычка не появляется
+  doneDates: string[];        // дни, в которые привычка отмечена выполненной
   time?: string | null;       // время выполнения «ЧЧ:ММ»
   description?: string;
   reminder?: string;
-  weekDays?: string[];        // дни недели повторения
+  weekDays?: string[];        // дни недели повторения: пн, вт, ...
   monthDay?: number | null;   // число месяца повторения
+  date?: string | null;       // отдельная дата ГГГГ-ММ-ДД
 };
 
 export type Task = {
@@ -26,6 +27,7 @@ export type Task = {
   title: string;
   icon: TaskIcon;
   done: boolean;
+  createdAt: string;
   description?: string;
   reminder?: string;
   time?: string | null;       // время выполнения «ЧЧ:ММ»
@@ -33,44 +35,70 @@ export type Task = {
 };
 
 // Данные, которые передаёт экран создания (без служебных полей)
-export type NewHabit = Omit<Habit, 'id' | 'current' | 'done' | 'color'>;
-export type NewTask = Omit<Task, 'id' | 'done'>;
+export type NewHabit = Omit<Habit, 'id' | 'color' | 'createdAt' | 'doneDates'>;
+export type NewTask = Omit<Task, 'id' | 'done' | 'createdAt'>;
 
-/* ---------- Начальные данные ---------- */
+/* ---------- Даты и расписание ---------- */
 
-const INITIAL_HABITS: Habit[] = [
-  { id: 'clean', title: 'Уборка', emoji: '🧹', current: 18, goal: 30, color: '#a6e88a', done: false, showPercent: true },
-  { id: 'hygiene', title: 'Гигиена', emoji: '🏃', current: 30, goal: 60, color: '#ee5d6c', done: true, showPercent: true },
-  { id: 'run', title: 'Бег', emoji: '🏃‍♀️', current: 56, goal: 70, color: '#eeee5e', done: false, showPercent: true },
-  { id: 'water', title: 'Вода', emoji: '💧', current: 9, goal: 30, color: '#5ee0d0', done: false, showPercent: true },
-  { id: 'read', title: 'Чтение', emoji: '📚', current: 21, goal: 30, color: '#b98cf5', done: false, showPercent: true },
-];
+const WEEK_DAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 
-const INITIAL_TASKS: Task[] = [
-  { id: 't1', title: 'Вытащить бельё из стирки', icon: 'washing-machine', done: false },
-  { id: 't2', title: 'Помыть посуду', icon: 'silverware-clean', done: true },
-  { id: 't3', title: 'Полить цветы', icon: 'flower', done: true },
-];
+// 2026-12-22 (по местному времени телефона)
+export function toISODate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
-// Цвета колец для новых привычек (идут по кругу)
-const RING_COLORS = ['#f0a35e', '#5cb4f0', '#f07ab8', '#9be08a', '#e6e457', '#b98cf5'];
+// Выпадает ли привычка на этот день.
+//  • ничего не настроено — каждый день;
+//  • иначе — если совпал день недели, число месяца или отдельная дата.
+export function habitOccursOn(habit: Habit, day: Date): boolean {
+  const iso = toISODate(day);
+  if (iso < habit.createdAt) return false;
+
+  const weekDays = habit.weekDays ?? [];
+  const hasWeekly = weekDays.length > 0;
+  const hasMonthly = habit.monthDay != null;
+  const hasDate = !!habit.date;
+
+  if (!hasWeekly && !hasMonthly && !hasDate) return true;
+
+  if (hasDate && habit.date === iso) return true;
+  if (hasWeekly && weekDays.includes(WEEK_DAYS[(day.getDay() + 6) % 7])) return true;
+  if (hasMonthly && habit.monthDay === day.getDate()) return true;
+
+  return false;
+}
+
+// Дело с датой показывается только в этот день, без даты — каждый день,
+// пока не выполнено (но не раньше дня создания)
+export function taskOccursOn(task: Task, day: Date): boolean {
+  const iso = toISODate(day);
+  if (task.date) return task.date === iso;
+  return iso >= task.createdAt;
+}
 
 /* ---------- Хранилище ---------- */
+
+// Цвета колец для привычек (идут по кругу)
+const RING_COLORS = ['#a6e88a', '#ee5d6c', '#eeee5e', '#5ee0d0', '#b98cf5', '#f0a35e', '#5cb4f0', '#f07ab8'];
 
 type ItemsContextValue = {
   habits: Habit[];
   tasks: Task[];
   addHabit: (data: NewHabit) => void;
   addTask: (data: NewTask) => void;
-  toggleHabit: (id: string) => void;
+  toggleHabit: (id: string, dayISO: string) => void;   // отметка за конкретный день
   toggleTask: (id: string) => void;
 };
 
 const ItemsContext = createContext<ItemsContextValue | null>(null);
 
 export function ItemsProvider({ children }: { children: ReactNode }) {
-  const [habits, setHabits] = useState<Habit[]>(INITIAL_HABITS);
-  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
+  // Начинаем с пустого списка
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
 
   const addHabit = (data: NewHabit) => {
     setHabits((list) => [
@@ -78,25 +106,29 @@ export function ItemsProvider({ children }: { children: ReactNode }) {
       {
         ...data,
         id: `h${Date.now()}`,
-        current: 0,
-        done: false,
         color: RING_COLORS[list.length % RING_COLORS.length],
+        createdAt: toISODate(new Date()),
+        doneDates: [],
       },
     ]);
   };
 
   const addTask = (data: NewTask) => {
-    setTasks((list) => [...list, { ...data, id: `t${Date.now()}`, done: false }]);
+    setTasks((list) => [
+      ...list,
+      { ...data, id: `t${Date.now()}`, done: false, createdAt: toISODate(new Date()) },
+    ]);
   };
 
-  const toggleHabit = (id: string) => {
+  const toggleHabit = (id: string, dayISO: string) => {
     setHabits((list) =>
       list.map((habit) =>
         habit.id === id
           ? {
               ...habit,
-              done: !habit.done,
-              current: Math.max(0, habit.current + (habit.done ? -1 : 1)),
+              doneDates: habit.doneDates.includes(dayISO)
+                ? habit.doneDates.filter((d) => d !== dayISO)
+                : [...habit.doneDates, dayISO],
             }
           : habit
       )

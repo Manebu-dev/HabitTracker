@@ -171,11 +171,9 @@ export default function AddScreen() {
   const [weeklyEnabled, setWeeklyEnabled] = useState(true);
   const [monthlyEnabled, setMonthlyEnabled] = useState(true);
 
-  const [selectedDays, setSelectedDays] = useState<string[]>([
-    'пн', 'вт', 'ср', 'чт', 'пт',
-  ]);
+  const [selectedDays, setSelectedDays] = useState<string[]>([]);
 
-  const [selectedDate, setSelectedDate] = useState(1);
+  const [selectedDate, setSelectedDate] = useState<number | null>(null);
 
   // Отдельная дата
   const [dateEnabled, setDateEnabled] = useState(false);
@@ -234,8 +232,8 @@ export default function AddScreen() {
     setRepeatEnabled(true);
     setWeeklyEnabled(true);
     setMonthlyEnabled(true);
-    setSelectedDays(['пн', 'вт', 'ср', 'чт', 'пт']);
-    setSelectedDate(1);
+    setSelectedDays([]);
+    setSelectedDate(null);
     setDateEnabled(false);
     setDateValue('');
     setPercentEnabled(true);
@@ -275,6 +273,23 @@ export default function AddScreen() {
       return;
     }
 
+    // Отдельная дата привычки (необязательная): ДД.ММ.ГГГГ
+    let habitDate: string | null = null;
+    if (type === 'habit' && dateEnabled && dateValue) {
+      const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(dateValue);
+      const parsed = m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null;
+      if (
+        !m ||
+        !parsed ||
+        parsed.getDate() !== Number(m[1]) ||
+        parsed.getMonth() !== Number(m[2]) - 1
+      ) {
+        Alert.alert('Ошибка', 'Введите дату в формате ДД.ММ.ГГГГ, например 24.12.2026');
+        return;
+      }
+      habitDate = `${m[3]}-${m[2]}-${m[1]}`;
+    }
+
     if (type === 'habit') {
       const goalNumber = parseInt(goal, 10);
 
@@ -288,6 +303,7 @@ export default function AddScreen() {
         time: time || null,
         weekDays: repeatEnabled && weeklyEnabled ? selectedDays : [],
         monthDay: repeatEnabled && monthlyEnabled ? selectedDate : null,
+        date: habitDate,
       });
     } else {
       const date =
@@ -498,7 +514,7 @@ export default function AddScreen() {
                       key={day}
                       title={String(day)}
                       selected={selectedDate === day}
-                      onPress={() => setSelectedDate(day)}
+                      onPress={() => setSelectedDate(selectedDate === day ? null : day)}
                       style={styles.calendarDay}
                     />
                   ))}
@@ -523,7 +539,14 @@ export default function AddScreen() {
             <View style={styles.dateContent}>
               <TextInput
                 value={dateValue}
-                onChangeText={setDateValue}
+                onChangeText={(value) => {
+                  // только цифры, точки ставим сами: 24122026 → 24.12.2026
+                  const digits = value.replace(/\D/g, '').slice(0, 8);
+                  const parts = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)];
+                  setDateValue(parts.filter(Boolean).join('.'));
+                }}
+                keyboardType="numeric"
+                maxLength={10}
                 placeholder="ДД.ММ.ГГГГ"
                 placeholderTextColor="#777"
                 style={styles.dateInput}
@@ -733,26 +756,24 @@ const styles = StyleSheet.create({
   // Дело: иконки
   titleOnly: { justifyContent: 'center', paddingLeft: 18 },
 
-iconList: {
-  flexDirection: 'row',
-  justifyContent: 'center',
-  alignItems: 'center',
-  gap: 4,
-  paddingHorizontal: 10,
-  paddingVertical: 10,
-},
+  iconList: {
+    flexDirection: 'row',
+    gap: 3,
+    paddingLeft: 23,
+    paddingTop: 9,
+    paddingBottom: 3,
+  },
 
-iconButton: {
-  flex: 1,
-  maxWidth: 38,
-  height: 38,
-  borderRadius: 6,
-  backgroundColor: '#333',
-  borderWidth: 1,
-  borderColor: '#999',
-  alignItems: 'center',
-  justifyContent: 'center',
-},
+  iconButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 6,
+    backgroundColor: '#333',
+    borderWidth: 1,
+    borderColor: '#999',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   iconSelected: {
     backgroundColor: '#fff',
