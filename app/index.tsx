@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import React, { useState } from 'react';
 
 import {
@@ -102,10 +103,19 @@ function Section(props: {
 
       {/* Фильтры: лежат поверх правого края секции, не сдвигая содержимое */}
       {props.right && <View style={styles.headingRight}>{props.right}</View>}
+=======
+﻿import { View, Text, StyleSheet } from 'react-native';
+
+export default function HomeScreen() {
+  return (
+    <View style={styles.container}>
+      <Text>Главный экран в разработке</Text>
+>>>>>>> origin/develop
     </View>
   );
 }
 
+<<<<<<< HEAD
 /* ---------- Главная страница ---------- */
 
 function HomeContent(props: {
@@ -296,3 +306,8 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
 });
+=======
+const styles = StyleSheet.create({
+  container: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+});
+>>>>>>> origin/develop

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import React, { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, router, type Href } from 'expo-router';
@@ -182,6 +183,18 @@ function BottomBar({ state }: BarProps) {
         })}
       </View>
     </View>
+=======
+﻿import { Stack } from 'expo-router';
+
+export default function RootLayout() {
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      {/* headerShown: false скроет стандартную шапку */}
+      <Stack.Screen name="index" />
+      <Stack.Screen name="add" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="habit/[id]" />
+    </Stack>
+>>>>>>> origin/develop
   );
 }
 
