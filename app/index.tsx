@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 import React, { useState } from 'react';
 
 import {
@@ -9,11 +9,6 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
-import {
-  MaterialCommunityIcons,
-} from '@expo/vector-icons';
-
-// Готовые компоненты
 import HabitCard from '../components/HabitCard';
 import TaskCard from '../components/TaskCard';
 import StatsPanel from '../components/StatsPanel';
@@ -21,6 +16,7 @@ import FilterTabs from '../components/FilterTabs';
 import DayStrip from '../components/DayStrip';
 import StarBackground from '../components/StarBackground';
 import { SectionTitle, SubTitle } from '../components/Headings';
+
 import {
   useItems,
   habitOccursOn,
@@ -42,10 +38,10 @@ function Section(props: {
   title: string;
   habits: Habit[];
   tasks: Task[];
-  dayISO: string;            // выбранный день ГГГГ-ММ-ДД
+  dayISO: string;
   onToggleHabit: (id: string) => void;
   onToggleTask: (id: string) => void;
-  right?: React.ReactNode;   // то, что стоит справа от заголовка (фильтры)
+  right?: React.ReactNode;
 }) {
   const empty =
     props.habits.length === 0 &&
@@ -101,21 +97,15 @@ function Section(props: {
         />
       ))}
 
-      {/* Фильтры: лежат поверх правого края секции, не сдвигая содержимое */}
-      {props.right && <View style={styles.headingRight}>{props.right}</View>}
-=======
-﻿import { View, Text, StyleSheet } from 'react-native';
-
-export default function HomeScreen() {
-  return (
-    <View style={styles.container}>
-      <Text>Главный экран в разработке</Text>
->>>>>>> origin/develop
+      {props.right && (
+        <View style={styles.headingRight}>
+          {props.right}
+        </View>
+      )}
     </View>
   );
 }
 
-<<<<<<< HEAD
 /* ---------- Главная страница ---------- */
 
 function HomeContent(props: {
@@ -124,14 +114,14 @@ function HomeContent(props: {
   onToggleHabit: (id: string, dayISO: string) => void;
   onToggleTask: (id: string) => void;
 }) {
-  // Выбранные фильтры. Ничего не выбрано или выбраны оба — показываем всё,
-  // выбран один — показываем только его
   const [filters, setFilters] = useState<Filter[]>([]);
   const [selectedDay, setSelectedDay] = useState(() => new Date());
 
   const toggleFilter = (item: Filter) => {
     setFilters((list) =>
-      list.includes(item) ? list.filter((f) => f !== item) : [...list, item]
+      list.includes(item)
+        ? list.filter((f) => f !== item)
+        : [...list, item]
     );
   };
 
@@ -139,24 +129,34 @@ function HomeContent(props: {
   const showActive = showAll || filters.includes('Активные');
   const showDone = showAll || filters.includes('Завершённые');
 
-  // Кнопки стоят справа от первого показанного заголовка
   const tabs = (
-    <FilterTabs options={FILTERS} selected={filters} onToggle={toggleFilter} />
+    <FilterTabs
+      options={FILTERS}
+      selected={filters}
+      onToggle={toggleFilter}
+    />
   );
 
   const { habits, tasks } = props;
 
-  // Что выпадает на выбранный день
   const dayISO = toISODate(selectedDay);
-  const dayHabits = habits.filter((habit) => habitOccursOn(habit, selectedDay));
-  const dayTasks = tasks.filter((task) => taskOccursOn(task, selectedDay));
-  const isHabitDone = (habit: Habit) => habit.doneDates.includes(dayISO);
+
+  const dayHabits = habits.filter((habit) =>
+    habitOccursOn(habit, selectedDay)
+  );
+
+  const dayTasks = tasks.filter((task) =>
+    taskOccursOn(task, selectedDay)
+  );
+
+  const isHabitDone = (habit: Habit) =>
+    habit.doneDates.includes(dayISO);
 
   const doneTasks = tasks.filter((task) => task.done).length;
 
   const { width } = useWindowDimensions();
 
-  // Кружки: привычки по порядку, кружок «Дела» стоит после первых трёх
+  // Кружки привычек
   const habitRings = habits.map((habit) => {
     const current = habit.doneDates.length;
     const progress = habit.goal > 0 ? current / habit.goal : 0;
@@ -172,6 +172,7 @@ function HomeContent(props: {
     };
   });
 
+  // Кружок дел
   const tasksRing = {
     id: 'tasks',
     title: 'Дела',
@@ -181,10 +182,17 @@ function HomeContent(props: {
   };
 
   const statsItems = [...habitRings];
-  statsItems.splice(Math.min(3, statsItems.length), 0, tasksRing);
 
-  // Каждому кружку отводим по 85 px, но не меньше ширины экрана
-  const statsWidth = Math.max(statsItems.length * 85, width - 50);
+  statsItems.splice(
+    Math.min(3, statsItems.length),
+    0,
+    tasksRing
+  );
+
+  const statsWidth = Math.max(
+    statsItems.length * 85,
+    width - 50
+  );
 
   return (
     <ScrollView
@@ -192,9 +200,7 @@ function HomeContent(props: {
       contentContainerStyle={styles.homeContent}
       showsVerticalScrollIndicator={false}
     >
-
       {/* Панель статистики */}
-
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -206,13 +212,14 @@ function HomeContent(props: {
       </ScrollView>
 
       {/* Дни недели и месяц */}
-
       <View style={styles.dayStrip}>
-        <DayStrip selected={selectedDay} onSelect={setSelectedDay} />
+        <DayStrip
+          selected={selectedDay}
+          onSelect={setSelectedDay}
+        />
       </View>
 
       {/* Активные элементы */}
-
       {showActive && (
         <Section
           title="Активные"
@@ -226,7 +233,6 @@ function HomeContent(props: {
       )}
 
       {/* Завершённые элементы */}
-
       {showDone && (
         <Section
           title="Завершённые"
@@ -238,7 +244,6 @@ function HomeContent(props: {
           right={!showActive ? tabs : undefined}
         />
       )}
-
     </ScrollView>
   );
 }
@@ -246,7 +251,12 @@ function HomeContent(props: {
 /* ---------- Основной компонент ---------- */
 
 export default function HomeScreen() {
-  const { habits, tasks, toggleHabit, toggleTask } = useItems();
+  const {
+    habits,
+    tasks,
+    toggleHabit,
+    toggleTask,
+  } = useItems();
 
   return (
     <StarBackground>
@@ -280,7 +290,6 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
 
-  // minHeight нужен, чтобы две кнопки помещались, даже когда в секции пусто
   section: {
     minHeight: 72,
   },
@@ -291,7 +300,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  // Кнопки не сдвигают содержимое: лежат поверх правого края блока
   headingRight: {
     position: 'absolute',
     right: 0,
@@ -306,8 +314,3 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
 });
-=======
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-});
->>>>>>> origin/develop

@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 import React, { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, router, type Href } from 'expo-router';
@@ -151,8 +151,7 @@ function BottomBar({ state }: BarProps) {
         ]}
       >
         {SCREENS.map((s) => {
-          const active =
-            state.routes[state.index].name === s.name;
+          const active = state.routes[state.index].name === s.name;
 
           return (
             <Pressable
@@ -183,18 +182,6 @@ function BottomBar({ state }: BarProps) {
         })}
       </View>
     </View>
-=======
-﻿import { Stack } from 'expo-router';
-
-export default function RootLayout() {
-  return (
-    <Stack screenOptions={{ headerShown: false }}>
-      {/* headerShown: false скроет стандартную шапку */}
-      <Stack.Screen name="index" />
-      <Stack.Screen name="add" options={{ presentation: 'modal' }} />
-      <Stack.Screen name="habit/[id]" />
-    </Stack>
->>>>>>> origin/develop
   );
 }
 
@@ -205,9 +192,7 @@ export default function Layout() {
     <ItemsProvider>
       <StatusBar style="light" />
 
-      <Tabs
-        tabBar={(props) => <BottomBar {...props} />}
-      >
+      <Tabs tabBar={(props) => <BottomBar {...props} />}>
         {SCREENS.map((s) => (
           <Tabs.Screen
             key={s.name}
@@ -235,8 +220,6 @@ export default function Layout() {
 /* ---------- Стили ---------- */
 
 const styles = StyleSheet.create({
-
-  // Верхняя шапка
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -285,7 +268,6 @@ const styles = StyleSheet.create({
     textShadowRadius: 4,
   },
 
-  // Нижняя панель
   bottomBar: {
     flexDirection: 'row',
     paddingTop: 12,
@@ -319,7 +301,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 
-  // Иконка прогресса
   dashedCircle: {
     width: 40,
     height: 40,
@@ -331,7 +312,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  // Иконка пользы
   pluses: {
     width: 44,
     height: 40,
@@ -354,5 +334,4 @@ const styles = StyleSheet.create({
     right: 2,
     bottom: 1,
   },
-
 });

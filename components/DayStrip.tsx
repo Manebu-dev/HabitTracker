@@ -96,22 +96,22 @@ export default function DayStrip({ selected, onSelect }: DayStripProps) {
               {days.map((day) => {
                 const active = sameDay(day, selected);
                 return (
-                  <Pressable
-                    key={day.toISOString()}
-                    style={[styles.dayCell, { width: cell }]}
-                    onPress={() => onSelect(day)}
-                  >
-                    {/* collapsable={false} — Android не должен «схлопывать» этот View,
-                        иначе у выбранного числа пропадает скругление */}
-                    <View
-                      collapsable={false}
-                      style={[styles.dayCircle, active && styles.dayCircleActive]}
-                    >
-                      <Text style={[styles.dayText, active && styles.dayTextActive]}>
-                        {day.getDate()}
-                      </Text>
-                    </View>
-                  </Pressable>
+                  
+<Pressable
+  key={day.toISOString()}
+  style={[
+    styles.dayCell,
+    styles.dayCircle,
+    { width: cell },
+    active && styles.dayCircleActive,
+  ]}
+  onPress={() => onSelect(day)}
+>
+  <Text style={[styles.dayText, active && styles.dayTextActive]}>
+    {day.getDate()}
+  </Text>
+</Pressable>
+
                 );
               })}
             </ScrollView>
@@ -141,20 +141,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scrollBox: { flex: 1, marginHorizontal: 6 },
-  dayCell: { alignItems: 'center' },
-  // Круг есть у всех чисел (прозрачный), у выбранного он белый
-  dayCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    backgroundColor: 'transparent',
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayCircleActive: { backgroundColor: '#fff', borderColor: '#fff' },
+  
+dayCell: {
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+
+dayCircle: {
+  height: 42,
+  borderRadius: 21,
+  borderWidth: 2,
+  borderColor: 'transparent',
+  backgroundColor: 'transparent',
+  overflow: 'hidden',
+},
+
+dayCircleActive: {
+  backgroundColor: '#fff',
+  borderColor: '#fff',
+},
   dayText: { color: '#fff', fontSize: 23 },
   dayTextActive: { color: '#000', fontWeight: '700' },
   month: {
