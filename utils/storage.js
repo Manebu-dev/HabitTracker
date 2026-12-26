@@ -10,15 +10,20 @@ import {
 
 //helpers
 
+function stripUndefined(obj) {
+  return Object.fromEntries(
+    Object.entries(obj ?? {}).filter(([, value]) => value !== undefined),
+  );
+}
+
 async function readJson(key, fallback) {
   try {
     const raw = await AsyncStorage.getItem(key);
     if (raw === null || raw.trim() === "") return fallback;
     const parsed = JSON.parse(raw);
     return parsed ?? fallback;
-  }  
-    catch (e) {
-      console.warn("[storage] read error", key, e);
+  } catch (e) {
+    console.warn("[storage] read error", key, e);
     return fallback;
   }
 }
@@ -28,7 +33,7 @@ async function writeJson(key, value) {
     await AsyncStorage.setItem(key, JSON.stringify(value));
   } catch (e) {
     console.warn("[storage] write error", key, e);
-    throw e;
+    // Ошибка не выбрасывается повторно, чтобы не вызвать сбой UI.
   }
 }
 
@@ -118,19 +123,20 @@ export async function getItemById(id) {
 
 export async function addItem(draft) {
   const items = await getItems();
+  const cleanDraft = stripUndefined(draft);
   const item = {
-  ...DEFAULT_ITEM,
-  ...draft,
-  schedule: {
-    ...DEFAULT_ITEM.schedule,
-    ...(draft.schedule ?? {}),
-  },
-  reminder: {
-    ...DEFAULT_ITEM.reminder,
-    ...(draft.reminder ?? {}),
-  },
-  id: generateId(items),
-  createdAt: todayLocal(),
+    ...DEFAULT_ITEM,
+    ...cleanDraft,
+    schedule: {
+      ...DEFAULT_ITEM.schedule,
+      ...stripUndefined(cleanDraft.schedule),
+    },
+    reminder: {
+      ...DEFAULT_ITEM.reminder,
+      ...stripUndefined(cleanDraft.reminder),
+    },
+    id: generateId(items),
+    createdAt: todayLocal(),
   };
   await saveItems([...items, item]);
   return item;
@@ -140,18 +146,20 @@ export async function updateItem(id, patch) {
   const items = await getItems();
   const index = items.findIndex((item) => item.id === id);
   if (index < 0) return null;
+  const cleanPatch = stripUndefined(patch);
   const updated = {
-  ...items[index],
-  ...patch,
-  schedule: {
-    ...items[index].schedule,
-    ...(patch.schedule ?? {}),
-  },
-  reminder: {
-    ...items[index].reminder,
-    ...(patch.reminder ?? {}),
-  },
-  id: items[index].id,
+    ...items[index],
+    ...cleanPatch,
+    schedule: {
+      ...items[index].schedule,
+      ...stripUndefined(cleanPatch.schedule),
+    },
+    reminder: {
+      ...items[index].reminder,
+      ...stripUndefined(cleanPatch.reminder),
+    },
+    id: items[index].id,
+    createdAt: items[index].createdAt,
   };
   const next = [...items];
   next[index] = updated;
@@ -216,7 +224,6 @@ export async function getSettings() {
     profile: { ...DEFAULT_SETTINGS.profile, ...(stored.profile ?? {}) },
   };
 }
-
 
 export async function updateSettings(patch) {
   const current = await getSettings();
