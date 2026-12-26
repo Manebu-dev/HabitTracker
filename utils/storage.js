@@ -13,11 +13,12 @@ import {
 async function readJson(key, fallback) {
   try {
     const raw = await AsyncStorage.getItem(key);
-    if (!raw) return fallback;
+    if (raw === null || raw.trim() === "") return fallback;
     const parsed = JSON.parse(raw);
     return parsed ?? fallback;
-  } catch (e) {
-    console.warn("[storage] read error", key, e);
+  }  
+    catch (e) {
+      console.warn("[storage] read error", key, e);
     return fallback;
   }
 }
@@ -27,6 +28,7 @@ async function writeJson(key, value) {
     await AsyncStorage.setItem(key, JSON.stringify(value));
   } catch (e) {
     console.warn("[storage] write error", key, e);
+    throw e;
   }
 }
 
@@ -49,6 +51,9 @@ function generateId(existing = []) {
 //validation
 
 export function validateItemDraft(draft) {
+  if (!draft || typeof draft !== "object" || Array.isArray(draft)) {
+    return "Некорректные данные";
+  }
   const title = (draft.title ?? "").trim();
   if (title.length < HABIT_LIMITS.minTitleLength) return "Минимум 2 символа";
   if (title.length > HABIT_LIMITS.maxTitleLength) return "Максимум 50 символов";
@@ -95,7 +100,15 @@ export function validateItemDraft(draft) {
 
 // items
 
-export const getItems = () => readJson(STORAGE_KEYS.items, []);
+export async function getItems() {
+  const items = await readJson(STORAGE_KEYS.items, []);
+  if (!Array.isArray(items)) {
+    console.warn("[storage] invalid items structure");
+    return [];
+  }
+  return items;
+}
+
 export const saveItems = (items) => writeJson(STORAGE_KEYS.items, items);
 
 export async function getItemById(id) {
@@ -106,10 +119,18 @@ export async function getItemById(id) {
 export async function addItem(draft) {
   const items = await getItems();
   const item = {
-    ...DEFAULT_ITEM,
-    ...draft,
-    id: generateId(items),
-    createdAt: todayLocal(),
+  ...DEFAULT_ITEM,
+  ...draft,
+  schedule: {
+    ...DEFAULT_ITEM.schedule,
+    ...(draft.schedule ?? {}),
+  },
+  reminder: {
+    ...DEFAULT_ITEM.reminder,
+    ...(draft.reminder ?? {}),
+  },
+  id: generateId(items),
+  createdAt: todayLocal(),
   };
   await saveItems([...items, item]);
   return item;
@@ -119,7 +140,19 @@ export async function updateItem(id, patch) {
   const items = await getItems();
   const index = items.findIndex((item) => item.id === id);
   if (index < 0) return null;
-  const updated = { ...items[index], ...patch, id: items[index].id };
+  const updated = {
+  ...items[index],
+  ...patch,
+  schedule: {
+    ...items[index].schedule,
+    ...(patch.schedule ?? {}),
+  },
+  reminder: {
+    ...items[index].reminder,
+    ...(patch.reminder ?? {}),
+  },
+  id: items[index].id,
+  };
   const next = [...items];
   next[index] = updated;
   await saveItems(next);
@@ -138,7 +171,17 @@ export async function deleteItem(id) {
 
 // logs
 
-export const getLogs = () => readJson(STORAGE_KEYS.logs, {});
+export async function getLogs() {
+  const logs = await readJson(STORAGE_KEYS.logs, {});
+
+  if (!logs || typeof logs !== "object" || Array.isArray(logs)) {
+    console.warn("[storage] invalid logs structure");
+    return {};
+  }
+
+  return logs;
+}
+
 export const saveLogs = (logs) => writeJson(STORAGE_KEYS.logs, logs);
 
 export async function getItemLogs(itemId) {
@@ -164,12 +207,16 @@ export async function toggleLog(itemId, date) {
 
 export async function getSettings() {
   const stored = await readJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS);
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
+    return { ...DEFAULT_SETTINGS };
+  }
   return {
     ...DEFAULT_SETTINGS,
     ...stored,
     profile: { ...DEFAULT_SETTINGS.profile, ...(stored.profile ?? {}) },
   };
 }
+
 
 export async function updateSettings(patch) {
   const current = await getSettings();
