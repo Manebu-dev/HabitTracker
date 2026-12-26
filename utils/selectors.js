@@ -56,6 +56,11 @@ export function getItemsForDate(items, date) {
       return Array.isArray(days) && days.includes(monthDay);
     }
 
+    if (schedule.mode === "once") {
+      if (!schedule.date) return false;
+      return toDateStr(schedule.date) === targetStr;
+    }
+
     return false;
   });
 }
