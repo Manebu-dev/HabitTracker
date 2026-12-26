@@ -23,7 +23,9 @@ export const DEFAULT_ITEM = {
   icon: "✅",
   color: "#3B82F6",
   category: "",
-  schedule: { mode: "weekly", weekdays: [1, 2, 3, 4, 5, 6, 7] },
+  time: null, // "HH:MM" | null
+  showPercent: false,
+  schedule: { mode: "weekly", weekdays: [1, 2, 3, 4, 5, 6, 7] }, // mode: 'weekly' | 'monthly' | 'once', date?: 'YYYY-MM-DD'
   reminder: { enabled: false, before: "none" },
   targetCount: null,
   status: "active",
