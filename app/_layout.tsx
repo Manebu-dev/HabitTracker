@@ -9,10 +9,7 @@ import { ItemsProvider } from '../store/ItemsContext';
 
 // Основные экраны приложения
 const SCREENS = [
-  { name: 'index', title: 'Главная', label: 'Главное' },
-  { name: 'progress', title: 'Прогресс', label: 'Прогресс' },
-  { name: 'stats', title: 'Статистика', label: 'Статистика' },
-  { name: 'benefit', title: 'Польза', label: 'Польза' },
+  { name: 'index', title: 'Главная', label: 'Главная' },
   { name: 'profile', title: 'Профиль', label: 'Профиль' },
 ];
 
@@ -35,10 +32,7 @@ function Header({ title }: { title: string }) {
           <Ionicons name="add" size={28} color="#fff" />
         </Pressable>
 
-        <View style={styles.flame}>
-          <Ionicons name="flame" size={40} color="#ffa514" />
-          <Text style={styles.flameText}>7</Text>
-        </View>
+        
 
         {!isProfile && (
           <Pressable

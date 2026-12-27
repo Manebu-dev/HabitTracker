@@ -66,6 +66,7 @@ function Section(props: {
       {props.habits.map((habit) => (
         <HabitCard
           key={habit.id}
+          id={habit.id}
           title={habit.title}
           emoji={habit.emoji}
           current={habit.doneDates.length}
