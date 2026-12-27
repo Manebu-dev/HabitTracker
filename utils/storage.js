@@ -10,10 +10,16 @@ import {
 
 //helpers
 
+function stripUndefined(obj) {
+  return Object.fromEntries(
+    Object.entries(obj ?? {}).filter(([, value]) => value !== undefined),
+  );
+}
+
 async function readJson(key, fallback) {
   try {
     const raw = await AsyncStorage.getItem(key);
-    if (!raw) return fallback;
+    if (raw === null || raw.trim() === "") return fallback;
     const parsed = JSON.parse(raw);
     return parsed ?? fallback;
   } catch (e) {
@@ -27,6 +33,7 @@ async function writeJson(key, value) {
     await AsyncStorage.setItem(key, JSON.stringify(value));
   } catch (e) {
     console.warn("[storage] write error", key, e);
+    // Ошибка не выбрасывается повторно, чтобы не вызвать сбой UI.
   }
 }
 
@@ -49,6 +56,9 @@ function generateId(existing = []) {
 //validation
 
 export function validateItemDraft(draft) {
+  if (!draft || typeof draft !== "object" || Array.isArray(draft)) {
+    return "Некорректные данные";
+  }
   const title = (draft.title ?? "").trim();
   if (title.length < HABIT_LIMITS.minTitleLength) return "Минимум 2 символа";
   if (title.length > HABIT_LIMITS.maxTitleLength) return "Максимум 50 символов";
@@ -95,7 +105,15 @@ export function validateItemDraft(draft) {
 
 // items
 
-export const getItems = () => readJson(STORAGE_KEYS.items, []);
+export async function getItems() {
+  const items = await readJson(STORAGE_KEYS.items, []);
+  if (!Array.isArray(items)) {
+    console.warn("[storage] invalid items structure");
+    return [];
+  }
+  return items;
+}
+
 export const saveItems = (items) => writeJson(STORAGE_KEYS.items, items);
 
 export async function getItemById(id) {
@@ -105,9 +123,18 @@ export async function getItemById(id) {
 
 export async function addItem(draft) {
   const items = await getItems();
+  const cleanDraft = stripUndefined(draft);
   const item = {
     ...DEFAULT_ITEM,
-    ...draft,
+    ...cleanDraft,
+    schedule: {
+      ...DEFAULT_ITEM.schedule,
+      ...stripUndefined(cleanDraft.schedule),
+    },
+    reminder: {
+      ...DEFAULT_ITEM.reminder,
+      ...stripUndefined(cleanDraft.reminder),
+    },
     id: generateId(items),
     createdAt: todayLocal(),
   };
@@ -119,7 +146,21 @@ export async function updateItem(id, patch) {
   const items = await getItems();
   const index = items.findIndex((item) => item.id === id);
   if (index < 0) return null;
-  const updated = { ...items[index], ...patch, id: items[index].id };
+  const cleanPatch = stripUndefined(patch);
+  const updated = {
+    ...items[index],
+    ...cleanPatch,
+    schedule: {
+      ...items[index].schedule,
+      ...stripUndefined(cleanPatch.schedule),
+    },
+    reminder: {
+      ...items[index].reminder,
+      ...stripUndefined(cleanPatch.reminder),
+    },
+    id: items[index].id,
+    createdAt: items[index].createdAt,
+  };
   const next = [...items];
   next[index] = updated;
   await saveItems(next);
@@ -138,7 +179,17 @@ export async function deleteItem(id) {
 
 // logs
 
-export const getLogs = () => readJson(STORAGE_KEYS.logs, {});
+export async function getLogs() {
+  const logs = await readJson(STORAGE_KEYS.logs, {});
+
+  if (!logs || typeof logs !== "object" || Array.isArray(logs)) {
+    console.warn("[storage] invalid logs structure");
+    return {};
+  }
+
+  return logs;
+}
+
 export const saveLogs = (logs) => writeJson(STORAGE_KEYS.logs, logs);
 
 export async function getItemLogs(itemId) {
@@ -164,6 +215,9 @@ export async function toggleLog(itemId, date) {
 
 export async function getSettings() {
   const stored = await readJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS);
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
+    return { ...DEFAULT_SETTINGS };
+  }
   return {
     ...DEFAULT_SETTINGS,
     ...stored,
