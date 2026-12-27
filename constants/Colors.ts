@@ -1,34 +1,19 @@
-const tintColorLight = '#000000';
-const tintColorDark = '#FFFFFF';
+const tintColorLight = '#2f95dc';
+const tintColorDark = '#fff';
 
 export default {
   light: {
-    // Основные цвета
-    surface: '#3A3A3A',
-    primary: '#000000',
-    mainText: '#FFFFFF',
-    primaryText: '#A9A9A9',
-
-    // Цвета интерфейса
-    text: '#000000',
-    background: '#FFFFFF',
+    text: '#000',
+    background: '#fff',
     tint: tintColorLight,
-    tabIconDefault: '#A9A9A9',
+    tabIconDefault: '#ccc',
     tabIconSelected: tintColorLight,
   },
-
   dark: {
-    // Основные цвета
-    surface: '#3A3A3A',
-    primary: '#000000',
-    mainText: '#FFFFFF',
-    primaryText: '#A9A9A9',
-
-    // Цвета интерфейса
-    text: '#FFFFFF',
-    background: '#000000',
+    text: '#fff',
+    background: '#000',
     tint: tintColorDark,
-    tabIconDefault: '#A9A9A9',
+    tabIconDefault: '#ccc',
     tabIconSelected: tintColorDark,
   },
 };
